@@ -21,6 +21,7 @@ import { ReconstructionReport } from "@/components/continuity/ReconstructionRepo
 import { ResumeCard } from "@/components/continuity/ResumeCard";
 import { InspectorPanel } from "@/components/studio/InspectorPanel";
 import { PublishWizard } from "@/components/studio/PublishWizard";
+import { UniversalWorkspaceSurface } from "@/components/studio/UniversalWorkspaceSurface";
 import { WidgetCard } from "@/components/studio/WidgetCard";
 import { TactileButton } from "@/components/ui/TactileButton";
 import { UndoNotice } from "@/components/ui/UndoNotice";
@@ -388,7 +389,10 @@ export function StudioPage() {
           </div>
         )}
 
-        {/* Drafting Canvas + Quiet Right Inspector */}
+        {/* Workspace Body: Analytics Grid + Inspector OR Universal Adapter Surface */}
+        {(doc.workspaceType ?? "analytics") !== "analytics" ? (
+          <UniversalWorkspaceSurface />
+        ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
           <div className="space-y-4">
             {context.workflowStage === "Publish" && <PublishWizard />}
@@ -484,6 +488,7 @@ export function StudioPage() {
             <InspectorPanel />
           </div>
         </div>
+        )}
       </main>
 
       {mobileInspectorOpen && (

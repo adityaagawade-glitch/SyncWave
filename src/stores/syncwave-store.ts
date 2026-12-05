@@ -23,6 +23,7 @@ import {
   createSeededDocument,
   DEMO_WORKSPACE_ID,
 } from "@/engine/workspace-adapter/seed-data";
+import { createWorkspaceByType } from "@/engine/workspace-adapter/adapters";
 import { detectViewportClass } from "@/engine/workspace-adapter/studio-adapter";
 import {
   recordPublishStepProgress,
@@ -54,6 +55,7 @@ import type {
   ResumePlan,
   SyncMachineState,
   WorkflowStage,
+  WorkspaceCategory,
   WorkspaceContext,
   WorkspaceDocument,
   WorkspaceRole,
@@ -100,6 +102,7 @@ export interface UndoHistoryEntry {
 export interface WorkspaceListItem {
   id: string;
   title: string;
+  workspaceType: WorkspaceCategory;
   localRevision: number;
   serverRevision: number;
   updatedAt: number;
@@ -165,7 +168,7 @@ export interface SyncWaveState {
   setShowContextInspector: (show: boolean) => void;
 
   loadWorkspacesList: () => Promise<void>;
-  createWorkspace: (title: string) => Promise<string>;
+  createWorkspace: (title: string, workspaceType?: WorkspaceCategory) => Promise<string>;
   loadWorkspace: (workspaceId?: string) => Promise<void>;
   applyResumePlan: () => Promise<void>;
   refreshFromCloud: () => Promise<void>;
@@ -194,6 +197,8 @@ export interface SyncWaveState {
   ) => Promise<void>;
 
   // Document layer mutations (create local txn + outbox operation)
+  updateAdapterContext: (patch: Record<string, unknown>) => Promise<void>;
+  commitUniversalDocument: (nextDoc: WorkspaceDocument, changeSummary: string) => Promise<void>;
   commitDraftsToDocument: (widgetId?: string) => Promise<void>;
   addWidget: (type: DashboardWidget["type"]) => Promise<void>;
   moveResizeWidget: (widgetId: string, x: number, y: number, w: number, h: number) => Promise<void>;
@@ -626,6 +631,7 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       map.set(r.workspaceId, {
         id: r.workspaceId,
         title: r.document.title,
+        workspaceType: r.document.workspaceType ?? "analytics",
         localRevision: r.localRevision,
         serverRevision: r.serverRevision,
         updatedAt: r.updatedAt,
@@ -638,6 +644,7 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
         map.set(c.id, {
           id: c.id,
           title: c.title,
+          workspaceType: existing?.workspaceType ?? "analytics",
           localRevision: existing?.localRevision ?? c.current_revision,
           serverRevision: c.current_revision,
           updatedAt: Math.max(existing?.updatedAt ?? 0, Date.parse(c.updated_at) || 0),
@@ -648,11 +655,11 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
     set({ availableWorkspaces: sorted });
   },
 
-  createWorkspace: async (rawTitle) => {
-    const cleanTitle = rawTitle.trim() || "Untitled Analytics Studio";
+  createWorkspace: async (rawTitle, workspaceType = "analytics") => {
+    const cleanTitle = rawTitle.trim() || "Untitled Workspace";
     const id = crypto.randomUUID();
     const { deviceId, deviceName, user, simulatedOffline, browserOnline } = get();
-    const doc = { ...createSeededDocument(id), workspaceId: id, title: cleanTitle };
+    const doc = createWorkspaceByType(workspaceType, id, cleanTitle);
     await saveDocumentCommitTransaction(db, {
       workspaceId: id,
       document: doc,
@@ -1377,6 +1384,53 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       step,
       get().user?.id
     );
+    void get().drainSyncQueues();
+  },
+
+  updateAdapterContext: async (patch) => {
+    const nextCtx: WorkspaceContext = {
+      ...get().context,
+      adapterState: { ...(get().context.adapterState ?? {}), ...patch },
+      seq: get().context.seq + 1,
+    };
+    const { latencyMs, meta } = await commitContextLocally(db, nextCtx);
+    set({ context: { ...nextCtx, seq: meta.contextSeq }, contextSync: meta, lastWriteLatencyMs: latencyMs });
+    if (contextSyncTimer) clearTimeout(contextSyncTimer);
+    contextSyncTimer = setTimeout(() => void get().drainSyncQueues(), 450);
+  },
+
+  commitUniversalDocument: async (nextDoc, changeSummary) => {
+    const { document, workspaceId, localRevision, serverRevision, deviceId, role } = get();
+    if (role === "viewer") return;
+    const expectedRev = serverRevision > 0 ? serverRevision : localRevision;
+    const op = await enqueueOrCoalesceOutbox(db, {
+      workspaceId,
+      expectedRevision: expectedRev,
+      baseState: document,
+      desiredState: nextDoc,
+      changeSummary,
+      deviceId,
+    });
+    const { latencyMs } = await saveDocumentCommitTransaction(db, {
+      workspaceId,
+      document: nextDoc,
+      localRevision: localRevision + 1,
+      serverRevision,
+      checkpointReason: op.changeSummary,
+      deviceId,
+    });
+    const outbox = await db.outbox.where("workspaceId").equals(workspaceId).sortBy("logicalOrder");
+    const snapshots = await db.snapshots.where("workspaceId").equals(workspaceId).sortBy("createdAt");
+    set((s) => ({
+      document: nextDoc,
+      localRevision: localRevision + 1,
+      outbox,
+      snapshots: snapshots.reverse(),
+      lastWriteLatencyMs: latencyMs,
+      syncState: s.simulatedOffline ? "offline" : "pending",
+      undoStack: [...s.undoStack.slice(-14), { summary: changeSummary, beforeDoc: document, afterDoc: nextDoc }],
+      redoStack: [],
+    }));
     void get().drainSyncQueues();
   },
 

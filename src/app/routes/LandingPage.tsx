@@ -476,6 +476,24 @@ export function LandingPage() {
             ))}
           </div>
 
+          <div className="mt-8 flex flex-wrap gap-2">
+            {[
+              "Analytics Dashboards",
+              "Forms & Applications",
+              "Project Kanban",
+              "Documents & Research",
+              "Spreadsheets",
+              "Development",
+            ].map((kind) => (
+              <span
+                key={kind}
+                className="silver-glass-pill rounded-full px-3 py-1 text-xs font-medium text-[#A4ABB5]"
+              >
+                {kind}
+              </span>
+            ))}
+          </div>
+
           <div className="mt-8">
             <Link
               to="/product"

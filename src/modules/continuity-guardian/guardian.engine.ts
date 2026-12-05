@@ -1,6 +1,7 @@
 import type { LocalContinuityEventRow, SyncWaveDB } from "@/engine/local-persistence/db";
+import { getWorkspaceAdapter } from "@/engine/workspace-adapter/adapters";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
-import type { WorkspaceContext } from "@/types/continuity";
+import type { WorkspaceContext, WorkspaceDocument } from "@/types/continuity";
 
 export interface ContextCompletenessReport {
   captured: number;
@@ -24,16 +25,21 @@ export interface RecoveryRiskReport {
   summary: string;
 }
 
-export function evaluateContextCompleteness(context: WorkspaceContext): ContextCompletenessReport {
-  const items = [
-    { label: "Workspace ID", captured: Boolean(context.workspaceId) },
-    { label: "Workflow stage", captured: Boolean(context.workflowStage) },
-    { label: "Selected widget", captured: context.selection.widgetIds.length > 0 },
-    { label: "Formula draft", captured: Boolean(context.formulaScratchpad?.expression?.trim()) },
-    { label: "Canvas position", captured: Number.isFinite(context.viewport.zoom) },
-    { label: "Active inspector", captured: Boolean(context.selection.inspectorTab) },
-    { label: "Publish progress", captured: Boolean(context.publishWizard?.step) },
-  ];
+export function evaluateContextCompleteness(
+  context: WorkspaceContext,
+  doc?: WorkspaceDocument
+): ContextCompletenessReport {
+  const items = doc
+    ? getWorkspaceAdapter(doc.workspaceType).getCompletenessItems(doc, context)
+    : [
+        { label: "Workspace ID", captured: Boolean(context.workspaceId) },
+        { label: "Workflow stage", captured: Boolean(context.workflowStage) },
+        { label: "Selected widget", captured: context.selection.widgetIds.length > 0 },
+        { label: "Formula draft", captured: Boolean(context.formulaScratchpad?.expression?.trim()) },
+        { label: "Canvas position", captured: Number.isFinite(context.viewport.zoom) },
+        { label: "Active inspector", captured: Boolean(context.selection.inspectorTab) },
+        { label: "Publish progress", captured: Boolean(context.publishWizard?.step) },
+      ];
   const captured = items.filter((i) => i.captured).length;
   return {
     captured,

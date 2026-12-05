@@ -1,6 +1,7 @@
 import { ArrowRight, CheckCircle2, CloudOff, Info } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { TactileButton } from "@/components/ui/TactileButton";
+import { getWorkspaceAdapter } from "@/engine/workspace-adapter/adapters";
 import { useSyncWaveStore } from "@/stores/syncwave-store";
 
 export function ResumeCard() {
@@ -101,9 +102,8 @@ export function ResumeCard() {
             </div>
 
             <p className="text-xs leading-relaxed text-[#A4ABB5] text-pretty">
-              {summaryParts.length > 0
-                ? summaryParts.join(" · ")
-                : "Your previous working context has been recovered. Your selected widget, formula and publishing progress are ready."}
+              {getWorkspaceAdapter(document.workspaceType).summarizeContext(document, context)}
+              {summaryParts.length > 0 ? ` · ${summaryParts.join(" · ")}` : ""}
             </p>
 
             {resumePlan.pendingElsewhere.length > 0 && (

@@ -114,7 +114,7 @@ export function RecoveryPage() {
     currentDoc.publishState.status,
   ]);
 
-  const completeness = evaluateContextCompleteness(context);
+  const completeness = evaluateContextCompleteness(context, currentDoc);
   const latestCloudTs = cloudRevs[0]?.created_at ? Date.parse(cloudRevs[0].created_at) : Date.now();
   const risk = computeRecoveryRisk({
     pendingOperations: outbox.length,
