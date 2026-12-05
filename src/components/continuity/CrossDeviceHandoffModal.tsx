@@ -27,6 +27,7 @@ export function CrossDeviceHandoffModal({
     outbox,
     serverRevision,
     refreshFromCloud,
+    drainSyncQueues,
     createInvite,
   } = useSyncWaveStore();
 
@@ -183,11 +184,11 @@ export function CrossDeviceHandoffModal({
                   {isSupabaseConfigured && (
                     <button
                       type="button"
-                      onClick={() => void refreshFromCloud()}
+                      onClick={() => void drainSyncQueues().then(() => refreshFromCloud())}
                       className="inline-flex items-center gap-1 text-[11px] text-[#C65A35] hover:underline cursor-pointer"
                     >
                       <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                      Refresh
+                      Sync &amp; Refresh
                     </button>
                   )}
                 </div>

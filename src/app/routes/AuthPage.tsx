@@ -209,31 +209,37 @@ export function AuthPage({ mode }: AuthPageProps) {
             <div className="flex items-center gap-3 rounded-xl border border-[rgba(191,198,209,0.16)] bg-[#090A0C] px-3.5 py-2.5 text-[11px] text-[#A4ABB5]">
               <Laptop className="h-4 w-4 shrink-0 text-[#F2F3F5]" aria-hidden="true" />
               <span className="flex-1">
-                Separate device sessions — tokens never transfer across devices.
+                Sign in with the <strong className="text-[#F2F3F5]">same email</strong> or{" "}
+                <strong className="text-[#F2F3F5]">Magic Link</strong> on any laptop, tablet, or
+                phone to sync workspaces live.
               </span>
               <Smartphone className="h-4 w-4 shrink-0 text-[#B8F34A]" aria-hidden="true" />
             </div>
 
-            <button
-              type="button"
-              disabled={busy || !isConfigured}
-              onClick={() => void handleGoogleAuth()}
-              className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-[rgba(191,198,209,0.2)] bg-[rgba(191,198,209,0.06)] px-4 py-2.5 text-xs font-semibold text-[#F2F3F5] transition-colors hover:bg-[rgba(191,198,209,0.12)] disabled:opacity-50"
-            >
-              <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="#F2F3F5"
-                  d="M21.35 11.1H12v3.2h5.35c-.45 2.3-2.3 3.7-5.35 3.7a6 6 0 1 1 0-12c1.55 0 2.9.55 3.95 1.5l2.35-2.35A9.4 9.4 0 0 0 12 2.5 9.5 9.5 0 1 0 21.5 12c0-.3-.05-.6-.15-.9Z"
-                />
-              </svg>
-              Continue with Google
-            </button>
+            {import.meta.env.VITE_ENABLE_GOOGLE_AUTH === "true" && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy || !isConfigured}
+                  onClick={() => void handleGoogleAuth()}
+                  className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-[rgba(191,198,209,0.2)] bg-[rgba(191,198,209,0.06)] px-4 py-2.5 text-xs font-semibold text-[#F2F3F5] transition-colors hover:bg-[rgba(191,198,209,0.12)] disabled:opacity-50"
+                >
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#F2F3F5"
+                      d="M21.35 11.1H12v3.2h5.35c-.45 2.3-2.3 3.7-5.35 3.7a6 6 0 1 1 0-12c1.55 0 2.9.55 3.95 1.5l2.35-2.35A9.4 9.4 0 0 0 12 2.5 9.5 9.5 0 1 0 21.5 12c0-.3-.05-.6-.15-.9Z"
+                    />
+                  </svg>
+                  Continue with Google
+                </button>
 
-            <div className="flex items-center gap-3 text-[11px] text-[#777F8B]">
-              <span className="h-px flex-1 bg-[rgba(191,198,209,0.14)]" />
-              <span>or</span>
-              <span className="h-px flex-1 bg-[rgba(191,198,209,0.14)]" />
-            </div>
+                <div className="flex items-center gap-3 text-[11px] text-[#777F8B]">
+                  <span className="h-px flex-1 bg-[rgba(191,198,209,0.14)]" />
+                  <span>or</span>
+                  <span className="h-px flex-1 bg-[rgba(191,198,209,0.14)]" />
+                </div>
+              </>
+            )}
 
             <ChordTabs<"password" | "magic">
               ariaLabel="Authentication method"
