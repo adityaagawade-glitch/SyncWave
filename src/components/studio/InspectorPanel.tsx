@@ -46,15 +46,15 @@ export function InspectorPanel() {
   return (
     <aside
       aria-label="Workspace Inspector"
-      className="flex flex-col gap-4 rounded-xl border border-[#2A3752] bg-[#0F172A] p-4"
+      className="flex flex-col gap-4 rounded-xl border border-[#272932] bg-[#121317] p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="font-mono-head text-sm font-semibold text-white">
+          <h2 className="font-mono-head text-sm font-semibold text-[#F4F3EF]">
             Inspector
           </h2>
-          <p className="text-[11px] text-[#94A3B8]">
-            Edits here are drafts (Context layer) until committed.
+          <p className="text-[11px] text-[#9B9DA6]">
+            Drafts stay in local context until committed.
           </p>
         </div>
         {totalDrafts > 0 && !readOnly && (
@@ -82,20 +82,20 @@ export function InspectorPanel() {
       />
 
       {!widget ? (
-        <div className="rounded-lg border border-dashed border-[#2A3752] bg-[#161F33]/50 p-4 text-xs text-[#94A3B8]">
-          Select any widget on the canvas to inspect its Data, Layout, or Style properties.
+        <div className="rounded-lg border border-dashed border-[#272932] bg-[#18191F]/60 p-4 text-xs text-[#9B9DA6]">
+          Select any widget on the canvas to inspect its properties.
         </div>
       ) : (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-blue-300">
+            <span className="text-xs font-medium text-[#F4F3EF]">
               {widget.title}
             </span>
             {hasDraft && !readOnly && (
               <button
                 type="button"
                 onClick={handleDiscard}
-                className="inline-flex items-center gap-1 text-[11px] text-amber-300 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] text-[#F5C065] hover:underline cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
                 Discard draft
@@ -106,8 +106,8 @@ export function InspectorPanel() {
           {context.selection.inspectorTab === "data" && (
             <div className="space-y-2.5">
               <label className="block text-xs">
-                <span className="mb-1 block text-[#94A3B8]">
-                  Widget title {draft?.title !== undefined && <em className="text-amber-300">(draft)</em>}
+                <span className="mb-1 block text-[#9B9DA6]">
+                  Widget title {draft?.title !== undefined && <em className="text-[#F5C065]">(draft)</em>}
                 </span>
                 <input
                   type="text"
@@ -116,14 +116,14 @@ export function InspectorPanel() {
                   onChange={(e) =>
                     void updateDraft(widget.id, { title: e.target.value })
                   }
-                  className="w-full rounded-md border border-[#334155] bg-[#161F33] px-2.5 py-1.5 text-xs text-white focus:border-blue-400 focus:outline-none disabled:opacity-60"
+                  className="w-full rounded-md border border-[#272932] bg-[#18191F] px-2.5 py-1.5 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none disabled:opacity-60"
                 />
               </label>
 
               {widget.type !== "note" ? (
                 <>
                   <label className="block text-xs">
-                    <span className="mb-1 block text-[#94A3B8]">Dataset</span>
+                    <span className="mb-1 block text-[#9B9DA6]">Dataset</span>
                     <select
                       disabled={readOnly}
                       value={draft?.datasetId ?? widget.datasetId ?? "q4_sales"}
@@ -132,23 +132,23 @@ export function InspectorPanel() {
                           datasetId: e.target.value as DatasetId,
                         })
                       }
-                      className="w-full rounded-md border border-[#334155] bg-[#161F33] px-2.5 py-1.5 text-xs text-white focus:border-blue-400 focus:outline-none"
+                      className="w-full rounded-md border border-[#272932] bg-[#18191F] px-2.5 py-1.5 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
                     >
-                      <option value="q4_sales">Q4 Sales (Region & Month)</option>
+                      <option value="q4_sales">Q4 Sales (Region &amp; Month)</option>
                       <option value="payment_status">Payment Status</option>
                       <option value="support_tickets">Support Tickets</option>
                     </select>
                   </label>
 
                   <label className="block text-xs">
-                    <span className="mb-1 block text-[#94A3B8]">Metric</span>
+                    <span className="mb-1 block text-[#9B9DA6]">Metric</span>
                     <select
                       disabled={readOnly}
                       value={draft?.metric ?? widget.metric ?? "revenue"}
                       onChange={(e) =>
                         void updateDraft(widget.id, { metric: e.target.value })
                       }
-                      className="w-full rounded-md border border-[#334155] bg-[#161F33] px-2.5 py-1.5 text-xs text-white focus:border-blue-400 focus:outline-none"
+                      className="w-full rounded-md border border-[#272932] bg-[#18191F] px-2.5 py-1.5 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
                     >
                       <option value="revenue">Revenue ($)</option>
                       <option value="target">Target ($)</option>
@@ -158,14 +158,14 @@ export function InspectorPanel() {
                   </label>
 
                   <label className="block text-xs">
-                    <span className="mb-1 block text-[#94A3B8]">Grouping</span>
+                    <span className="mb-1 block text-[#9B9DA6]">Grouping</span>
                     <select
                       disabled={readOnly}
                       value={draft?.groupBy ?? widget.groupBy ?? "region"}
                       onChange={(e) =>
                         void updateDraft(widget.id, { groupBy: e.target.value })
                       }
-                      className="w-full rounded-md border border-[#334155] bg-[#161F33] px-2.5 py-1.5 text-xs text-white focus:border-blue-400 focus:outline-none"
+                      className="w-full rounded-md border border-[#272932] bg-[#18191F] px-2.5 py-1.5 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
                     >
                       <option value="region">Region</option>
                       <option value="month">Month</option>
@@ -175,7 +175,7 @@ export function InspectorPanel() {
                 </>
               ) : (
                 <label className="block text-xs">
-                  <span className="mb-1 block text-[#94A3B8]">Note text</span>
+                  <span className="mb-1 block text-[#9B9DA6]">Note text</span>
                   <textarea
                     rows={4}
                     disabled={readOnly}
@@ -183,7 +183,7 @@ export function InspectorPanel() {
                     onChange={(e) =>
                       void updateDraft(widget.id, { noteText: e.target.value })
                     }
-                    className="w-full rounded-md border border-[#334155] bg-[#161F33] px-2.5 py-1.5 text-xs text-white focus:border-blue-400 focus:outline-none"
+                    className="w-full rounded-md border border-[#272932] bg-[#18191F] px-2.5 py-1.5 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
                   />
                 </label>
               )}
@@ -193,7 +193,7 @@ export function InspectorPanel() {
           {context.selection.inspectorTab === "layout" && (
             <div className="grid grid-cols-2 gap-2 text-xs">
               <label>
-                <span className="mb-1 block text-[#94A3B8]">Col X (0–11)</span>
+                <span className="mb-1 block text-[#9B9DA6]">Col X (0–11)</span>
                 <input
                   type="number"
                   min={0}
@@ -209,11 +209,11 @@ export function InspectorPanel() {
                       widget.h
                     )
                   }
-                  className="w-full rounded-md border border-[#334155] bg-[#161F33] px-2.5 py-1.5 text-xs text-white tabular-nums"
+                  className="w-full rounded-md border border-[#272932] bg-[#18191F] px-2.5 py-1.5 text-base sm:text-xs text-[#F4F3EF] tabular-nums"
                 />
               </label>
               <label>
-                <span className="mb-1 block text-[#94A3B8]">Width (1–12)</span>
+                <span className="mb-1 block text-[#9B9DA6]">Width (1–12)</span>
                 <input
                   type="number"
                   min={1}
@@ -229,7 +229,7 @@ export function InspectorPanel() {
                       widget.h
                     )
                   }
-                  className="w-full rounded-md border border-[#334155] bg-[#161F33] px-2.5 py-1.5 text-xs text-white tabular-nums"
+                  className="w-full rounded-md border border-[#272932] bg-[#18191F] px-2.5 py-1.5 text-base sm:text-xs text-[#F4F3EF] tabular-nums"
                 />
               </label>
             </div>
@@ -238,14 +238,14 @@ export function InspectorPanel() {
           {context.selection.inspectorTab === "style" && (
             <div className="space-y-2.5 text-xs">
               <label className="block">
-                <span className="mb-1 block text-[#94A3B8]">Widget type</span>
+                <span className="mb-1 block text-[#9B9DA6]">Widget type</span>
                 <select
                   disabled={readOnly}
                   value={draft?.type ?? widget.type}
                   onChange={(e) =>
                     void updateDraft(widget.id, { type: e.target.value as WidgetType })
                   }
-                  className="w-full rounded-md border border-[#334155] bg-[#161F33] px-2.5 py-1.5 text-xs text-white"
+                  className="w-full rounded-md border border-[#272932] bg-[#18191F] px-2.5 py-1.5 text-base sm:text-xs text-[#F4F3EF]"
                 >
                   <option value="kpi">KPI Card</option>
                   <option value="bar_chart">Bar Chart</option>
@@ -256,9 +256,9 @@ export function InspectorPanel() {
               </label>
 
               <label className="block">
-                <span className="mb-1 block text-[#94A3B8]">Accent color</span>
+                <span className="mb-1 block text-[#9B9DA6]">Accent color</span>
                 <div className="flex gap-2">
-                  {["#3B82F6", "#6366F1", "#22C55E", "#F59E0B"].map((color) => (
+                  {["#F4F3EF", "#E85D3F", "#30A46C", "#E59A2B"].map((color) => (
                     <button
                       key={color}
                       type="button"
@@ -268,7 +268,7 @@ export function InspectorPanel() {
                       style={{ backgroundColor: color }}
                       className={`h-6 w-6 rounded-full border-2 cursor-pointer ${
                         (draft?.accentColor ?? widget.accentColor) === color
-                          ? "border-white scale-110"
+                          ? "border-[#E85D3F] scale-110"
                           : "border-transparent opacity-80"
                       }`}
                     />
@@ -281,10 +281,10 @@ export function InspectorPanel() {
       )}
 
       {/* Formula Scratchpad (Temporary calculations) */}
-      <div className="border-t border-[#2A3752] pt-3">
+      <div className="border-t border-[#272932] pt-3">
         <div className="mb-2 flex items-center gap-1.5">
-          <Calculator className="h-3.5 w-3.5 text-blue-400" aria-hidden="true" />
-          <h3 className="font-mono-head text-xs font-semibold text-white">
+          <Calculator className="h-3.5 w-3.5 text-[#E85D3F]" aria-hidden="true" />
+          <h3 className="font-mono-head text-xs font-semibold text-[#F4F3EF]">
             Formula Scratchpad
           </h3>
         </div>
@@ -294,11 +294,11 @@ export function InspectorPanel() {
           value={formulaExpr}
           onChange={(e) => void updateFormulaScratchpad(e.target.value, formulaInputs)}
           placeholder="(revenue - target) / target * 100"
-          className="w-full rounded-md border border-[#334155] bg-[#161F33] px-2.5 py-1.5 font-mono-head text-xs text-white focus:border-blue-400 focus:outline-none"
+          className="w-full rounded-md border border-[#272932] bg-[#18191F] px-2.5 py-1.5 font-code text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
         />
         <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
           <label>
-            <span className="text-[#64748B]">revenue</span>
+            <span className="text-[#676973]">revenue</span>
             <input
               type="number"
               value={formulaInputs.revenue ?? 0}
@@ -308,11 +308,11 @@ export function InspectorPanel() {
                   revenue: Number(e.target.value),
                 })
               }
-              className="mt-0.5 w-full rounded border border-[#334155] bg-[#161F33] px-2 py-1 text-white tabular-nums"
+              className="mt-0.5 w-full rounded border border-[#272932] bg-[#18191F] px-2 py-1 text-base sm:text-xs text-[#F4F3EF] tabular-nums"
             />
           </label>
           <label>
-            <span className="text-[#64748B]">target</span>
+            <span className="text-[#676973]">target</span>
             <input
               type="number"
               value={formulaInputs.target ?? 0}
@@ -322,19 +322,19 @@ export function InspectorPanel() {
                   target: Number(e.target.value),
                 })
               }
-              className="mt-0.5 w-full rounded border border-[#334155] bg-[#161F33] px-2 py-1 text-white tabular-nums"
+              className="mt-0.5 w-full rounded border border-[#272932] bg-[#18191F] px-2 py-1 text-base sm:text-xs text-[#F4F3EF] tabular-nums"
             />
           </label>
         </div>
         {formulaEval && (
           <div
-            className={`mt-2 rounded-md px-2.5 py-1.5 font-mono-head text-xs tabular-nums ${
+            className={`mt-2 rounded-md px-2.5 py-1.5 font-code text-xs tabular-nums ${
               formulaEval.ok
-                ? "bg-emerald-500/15 text-emerald-300"
-                : "bg-red-500/15 text-red-300"
+                ? "bg-[#30A46C]/15 text-[#6CD4A0]"
+                : "bg-[#E5484D]/15 text-[#F58A8E]"
             }`}
           >
-            {formulaEval.ok ? `= ${formulaEval.value}` : `Error: ${formulaEval.error}`}
+            {formulaEval.ok ? `= ${formulaEval.value}` : `Invalid, because: ${formulaEval.error}`}
           </div>
         )}
       </div>

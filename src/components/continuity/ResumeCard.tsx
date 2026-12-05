@@ -34,10 +34,16 @@ export function ResumeCard() {
         transition={{ type: "spring", stiffness: 380, damping: 32, bounce: 0 }}
         className="mx-auto mt-3 max-w-[1600px] px-4"
       >
-        <div className="flex flex-col gap-3 rounded-xl border border-blue-500/45 bg-[#161F33] p-4 shadow-xl sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-[#E85D3F]/45 bg-[#121317] p-4 shadow-xl sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium text-blue-300">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                  resumePlan.selectedContextSyncedToCloud
+                    ? "bg-[#30A46C]/15 text-[#6CD4A0]"
+                    : "bg-[#E59A2B]/15 text-[#F5C065]"
+                }`}
+              >
                 {resumePlan.selectedContextSyncedToCloud ? (
                   <>
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -46,29 +52,29 @@ export function ResumeCard() {
                 ) : (
                   <>
                     <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
-                    Local device context (not yet in cloud)
+                    Local device context
                   </>
                 )}
               </span>
-              <span className="text-xs text-[#94A3B8]">
-                Captured from {sourceDevice}
+              <span className="text-xs text-[#9B9DA6]">
+                From {sourceDevice}
               </span>
             </div>
 
-            <h2 className="font-mono-head text-sm font-semibold text-white text-balance">
+            <h2 className="font-mono-head text-sm font-semibold text-[#F4F3EF] text-balance">
               You were editing &ldquo;{document.title}&rdquo; on {sourceDevice}, at the{" "}
-              <span className="text-blue-300">{context.workflowStage}</span> stage
+              <span className="text-[#E85D3F]">{context.workflowStage}</span> stage
               {draftCount > 0 ? `, with ${draftCount} uncommitted draft(s).` : "."}
             </h2>
 
-            <p className="text-xs leading-relaxed text-[#94A3B8] text-pretty">
+            <p className="text-xs leading-relaxed text-[#9B9DA6] text-pretty">
               {summaryParts.length > 0
                 ? summaryParts.join(" · ")
                 : "Previous working context is validated and ready to reconstruct."}
             </p>
 
             {resumePlan.pendingElsewhere.length > 0 && (
-              <p className="inline-flex items-center gap-1.5 text-xs text-amber-300">
+              <p className="inline-flex items-center gap-1.5 text-xs text-[#F5C065]">
                 <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {resumePlan.pendingElsewhere[0].message}
               </p>
