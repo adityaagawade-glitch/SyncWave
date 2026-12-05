@@ -1,22 +1,49 @@
-import { ArrowLeft, CheckCircle2, GitMerge } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Clock3, GitMerge, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ContinuityRail } from "@/components/continuity/ContinuityRail";
 import { TactileButton } from "@/components/ui/TactileButton";
 import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
+import { isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useSyncWaveStore } from "@/stores/syncwave-store";
 
 export function ConflictsPage() {
   const { workspaceId } = useParams();
   const targetId = workspaceId ?? DEMO_WORKSPACE_ID;
-  const { conflicts, loadWorkspace, resolveConflict } = useSyncWaveStore();
+  const {
+    conflicts,
+    outbox,
+    contextSync,
+    serverRevision,
+    localRevision,
+    lastSyncError,
+    simulatedOffline,
+    browserOnline,
+    user,
+    loadWorkspace,
+    resolveConflict,
+    drainSyncQueues,
+  } = useSyncWaveStore();
   const [submitting, setSubmitting] = useState(false);
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     void loadWorkspace(targetId);
   }, [loadWorkspace, targetId]);
 
   const active = conflicts[0];
+  const isOffline = simulatedOffline || !browserOnline;
+  const hasPendingDoc = outbox.length > 0;
+  const hasPendingCtx = Boolean(contextSync?.contextDirty);
+
+  const handleRetrySync = async () => {
+    setRetrying(true);
+    try {
+      await drainSyncQueues();
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   const handleResolve = async (mode: "local" | "remote" | "merged") => {
     if (!active) return;
@@ -57,14 +84,73 @@ export function ConflictsPage() {
         </div>
 
         {!active ? (
-          <div className="rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-8 text-center">
-            <CheckCircle2 className="mx-auto h-7 w-7 text-[#B8F34A]" aria-hidden="true" />
-            <h2 className="mt-3 font-mono-head text-sm font-semibold text-[#F5F7FA]">
-              No active conflicts
-            </h2>
-            <p className="mt-1 text-xs text-[#BFC6D1]">
-              Your local workspace and cloud revision history are completely aligned.
-            </p>
+          <div className="rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-8 text-center space-y-3">
+            {lastSyncError ? (
+              <>
+                <AlertTriangle className="mx-auto h-7 w-7 text-[#F07178]" aria-hidden="true" />
+                <h2 className="font-mono-head text-sm font-semibold text-[#F5F7FA]">
+                  No detected conflicts · Cloud sync error
+                </h2>
+                <p className="mx-auto max-w-lg text-xs text-[#F07178]">{lastSyncError}</p>
+                <p className="text-xs text-[#BFC6D1]">
+                  Local revision #{localRevision} ({outbox.length} queued commit(s)) remains safely preserved in IndexedDB.
+                </p>
+              </>
+            ) : hasPendingDoc || hasPendingCtx ? (
+              <>
+                <Clock3 className="mx-auto h-7 w-7 text-[#EAB45B]" aria-hidden="true" />
+                <h2 className="font-mono-head text-sm font-semibold text-[#F5F7FA]">
+                  No detected conflicts — {outbox.length > 0 ? `${outbox.length} pending commit(s)` : "working context"} awaiting cloud sync
+                </h2>
+                <p className="mx-auto max-w-lg text-xs text-[#BFC6D1] tabular-nums">
+                  Local revision #{localRevision} vs latest cloud revision #{serverRevision}. Sync the pending queue before assuming cloud alignment.
+                </p>
+              </>
+            ) : !user || !isSupabaseConfigured ? (
+              <>
+                <CheckCircle2 className="mx-auto h-7 w-7 text-[#BFC6D1]" aria-hidden="true" />
+                <h2 className="font-mono-head text-sm font-semibold text-[#F5F7FA]">
+                  No active conflicts (Local-only mode)
+                </h2>
+                <p className="text-xs text-[#BFC6D1]">
+                  Edits are checkpointed locally in IndexedDB at revision #{localRevision}. Sign in to compare against cloud revisions.
+                </p>
+              </>
+            ) : serverRevision === 0 ? (
+              <>
+                <Clock3 className="mx-auto h-7 w-7 text-[#EAB45B]" aria-hidden="true" />
+                <h2 className="font-mono-head text-sm font-semibold text-[#F5F7FA]">
+                  No detected conflicts · Awaiting initial cloud revision
+                </h2>
+                <p className="mx-auto max-w-lg text-xs text-[#BFC6D1] tabular-nums">
+                  This workspace is on local revision #{localRevision} and has no committed cloud revision yet (#0).
+                </p>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="mx-auto h-7 w-7 text-[#B8F34A]" aria-hidden="true" />
+                <h2 className="font-mono-head text-sm font-semibold text-[#F5F7FA]">
+                  Aligned with cloud revision #{serverRevision}
+                </h2>
+                <p className="text-xs text-[#BFC6D1]">
+                  No divergent commits detected. Local workspace matches cloud revision #{serverRevision}.
+                </p>
+              </>
+            )}
+
+            {user && isSupabaseConfigured && !isOffline && (hasPendingDoc || hasPendingCtx || Boolean(lastSyncError)) && (
+              <div className="pt-2 flex justify-center">
+                <TactileButton
+                  size="sm"
+                  variant="primary"
+                  disabled={retrying}
+                  onClick={() => void handleRetrySync()}
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`} aria-hidden="true" />
+                  {retrying ? "Syncing…" : "Retry Cloud Sync"}
+                </TactileButton>
+              </div>
+            )}
           </div>
         ) : (
           <section className="rounded-xl border border-[#E5484D]/40 bg-[#090A0C] p-6 space-y-5">

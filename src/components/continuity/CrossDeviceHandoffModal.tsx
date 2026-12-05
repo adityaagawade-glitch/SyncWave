@@ -202,7 +202,7 @@ export function CrossDeviceHandoffModal({
 
               <div className="space-y-2">
                 <h3 className="font-medium text-[#D8D7D1]">
-                  Registered Devices ({remoteDevices.length || 1})
+                  Devices ({remoteDevices.length > 0 ? `${remoteDevices.length} cloud` : "1 local only"})
                 </h3>
                 <ul className="space-y-1.5 max-h-36 overflow-y-auto">
                   <li className="flex items-center justify-between rounded-lg border border-[#C65A35]/35 bg-[#C65A35]/10 px-3 py-2">

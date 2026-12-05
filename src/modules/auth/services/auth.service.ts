@@ -224,17 +224,26 @@ export async function registerCurrentDeviceService(
   return data as RegisteredDeviceRecord;
 }
 
-export async function listUserDevicesService(
+export async function listUserDevicesWithStatus(
   userId: string
-): Promise<RegisteredDeviceRecord[]> {
-  if (!isSupabaseConfigured || !supabase) return [];
+): Promise<{ ok: true; devices: RegisteredDeviceRecord[] } | { ok: false; error: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Supabase is not configured." };
+  }
   const { data, error } = await supabase
     .from("registered_devices")
     .select("*")
     .eq("user_id", userId)
     .order("last_seen_at", { ascending: false });
-  if (error || !data) return [];
-  return data as RegisteredDeviceRecord[];
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, devices: (data ?? []) as RegisteredDeviceRecord[] };
+}
+
+export async function listUserDevicesService(
+  userId: string
+): Promise<RegisteredDeviceRecord[]> {
+  const res = await listUserDevicesWithStatus(userId);
+  return res.ok ? res.devices : [];
 }
 
 export async function revokeDeviceService(

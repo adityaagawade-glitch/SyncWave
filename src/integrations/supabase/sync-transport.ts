@@ -199,26 +199,46 @@ export async function sendDeviceHeartbeat(params: {
   });
 }
 
-export async function fetchCloudRevisions(workspaceId: string) {
-  if (!isSupabaseConfigured || !supabase) return [];
-  const { data } = await supabase
+export async function fetchCloudRevisionsWithStatus(
+  workspaceId: string
+): Promise<{ ok: true; data: any[] } | { ok: false; error: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Supabase is not configured." };
+  }
+  const { data, error } = await supabase
     .from("workspace_revisions")
     .select("id, revision, state, change_summary, device_id, created_at")
     .eq("workspace_id", workspaceId)
     .order("revision", { ascending: false })
     .limit(30);
-  return data ?? [];
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, data: data ?? [] };
 }
 
-export async function fetchCloudActivity(workspaceId: string) {
-  if (!isSupabaseConfigured || !supabase) return [];
-  const { data } = await supabase
+export async function fetchCloudRevisions(workspaceId: string) {
+  const res = await fetchCloudRevisionsWithStatus(workspaceId);
+  return res.ok ? res.data : [];
+}
+
+export async function fetchCloudActivityWithStatus(
+  workspaceId: string
+): Promise<{ ok: true; data: any[] } | { ok: false; error: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Supabase is not configured." };
+  }
+  const { data, error } = await supabase
     .from("workspace_activity")
     .select("id, event_type, summary, revision, device_id, created_at")
     .eq("workspace_id", workspaceId)
     .order("created_at", { ascending: false })
     .limit(40);
-  return data ?? [];
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, data: data ?? [] };
+}
+
+export async function fetchCloudActivity(workspaceId: string) {
+  const res = await fetchCloudActivityWithStatus(workspaceId);
+  return res.ok ? res.data : [];
 }
 
 export async function probeCloudReachability(): Promise<{

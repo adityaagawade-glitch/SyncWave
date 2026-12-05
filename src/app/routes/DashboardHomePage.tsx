@@ -30,6 +30,8 @@ export function DashboardHomePage() {
     deviceId,
     user,
     authExpiredOffline,
+    lastSyncError,
+    serverRevision,
     availableWorkspaces,
     loadWorkspace,
     loadWorkspacesList,
@@ -82,6 +84,14 @@ export function DashboardHomePage() {
         badge: "text-[#EAB45B]",
       };
     }
+    if (lastSyncError && user && isSupabaseConfigured) {
+      return {
+        label: "Sync error",
+        detail: `${lastSyncError} — local edits remain preserved in IndexedDB.`,
+        dot: "bg-[#F07178]",
+        badge: "text-[#F07178]",
+      };
+    }
     if (!user || !isSupabaseConfigured) {
       return {
         label: "Local only",
@@ -90,9 +100,17 @@ export function DashboardHomePage() {
         badge: "text-[#A4ABB5]",
       };
     }
+    if (serverRevision === 0) {
+      return {
+        label: "Local protected",
+        detail: `Signed in as ${user.email ?? "authenticated user"} · awaiting initial cloud baseline (#0).`,
+        dot: "bg-[#EAB45B]",
+        badge: "text-[#EAB45B]",
+      };
+    }
     return {
       label: "Synced",
-      detail: `Cloud synchronized as ${user.email ?? "authenticated user"}.`,
+      detail: `Cloud synchronized as ${user.email ?? "authenticated user"} (rev #${serverRevision}).`,
       dot: "bg-[#B8F34A]",
       badge: "text-[#B8F34A]",
     };

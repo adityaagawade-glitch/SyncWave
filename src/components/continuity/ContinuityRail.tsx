@@ -36,6 +36,7 @@ export function ContinuityRail() {
     localRevision,
     serverRevision,
     role,
+    serverRole,
     syncState,
     simulatedOffline,
     browserOnline,
@@ -407,6 +408,7 @@ export function ContinuityRail() {
                     </span>
                     <span className="rounded border border-[rgba(191,198,209,0.18)] bg-[#090A0C] px-1.5 py-0.5 text-[10px] font-medium uppercase text-[#A4ABB5]">
                       {role}
+                      {serverRole && serverRole !== role ? ` (srv ${serverRole})` : ""}
                     </span>
                   </div>
 
@@ -470,7 +472,37 @@ export function ContinuityRail() {
                     </p>
                   )}
 
+                  {outbox.length > 0 && (
+                    <div className="mt-2.5 space-y-1.5 rounded-lg border border-[#EAB45B]/30 bg-[#090A0C] p-2.5">
+                      <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#EAB45B]">
+                        <span>Queued Outbox ({outbox.length})</span>
+                        <span>Local rev #{localRevision}</span>
+                      </div>
+                      <ul className="max-h-28 space-y-1 overflow-y-auto text-[11px]">
+                        {outbox.slice(0, 4).map((op) => (
+                          <li
+                            key={op.operationId}
+                            className="flex items-center justify-between gap-2 rounded bg-[#18191F] px-2 py-1"
+                          >
+                            <span className="truncate text-[#F2F3F5]">{op.changeSummary}</span>
+                            <span className="shrink-0 font-code text-[10px] text-[#EAB45B] tabular-nums">
+                              base #{op.expectedRevision}
+                              {op.attempts > 0 ? ` · ${op.attempts}x` : ""}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
                   <div className="mt-3 flex flex-wrap gap-2 border-t border-[rgba(191,198,209,0.16)] pt-3">
+                    <Link
+                      to={`/app/w/${workspaceId}/recovery`}
+                      onClick={() => setTelemetryOpen(false)}
+                      className="text-[11px] font-medium text-[#C65A35] hover:underline"
+                    >
+                      Open Recovery Intelligence Centre →
+                    </Link>
                     {conflicts.length > 0 && (
                       <Link
                         to={`/app/w/${workspaceId}/conflicts`}

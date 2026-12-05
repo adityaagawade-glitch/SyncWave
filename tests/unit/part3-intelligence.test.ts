@@ -40,8 +40,56 @@ describe("Phase 2 Part 3 Continuity Guardian & Action Ledger", () => {
       contextCompletenessRatio: 1,
       secondsSinceLastCloudCheckpoint: 5,
       connectivityAvailable: true,
+      serverRevision: 2,
     });
     expect(syncedRisk.riskLevel).toBe("low");
+    expect(syncedRisk.statusLabel).toBe("Protected and synced");
+
+    const pendingNoCloudBaseline = computeRecoveryRisk({
+      pendingOperations: 1,
+      unsyncedDrafts: 0,
+      contextCompletenessRatio: 6 / 7,
+      secondsSinceLastCloudCheckpoint: 5,
+      connectivityAvailable: true,
+      serverRevision: 0,
+    });
+    expect(pendingNoCloudBaseline.riskLevel).toBe("medium");
+    expect(pendingNoCloudBaseline.statusTone).toBe("pending");
+    expect(pendingNoCloudBaseline.statusLabel).toContain("No cloud revision yet");
+
+    const conflictRisk = computeRecoveryRisk({
+      pendingOperations: 1,
+      unsyncedDrafts: 0,
+      contextCompletenessRatio: 1,
+      secondsSinceLastCloudCheckpoint: 5,
+      connectivityAvailable: true,
+      serverRevision: 3,
+      conflictCount: 1,
+    });
+    expect(conflictRisk.riskLevel).toBe("high");
+    expect(conflictRisk.statusTone).toBe("error");
+    expect(conflictRisk.statusLabel).toBe("Conflict requires resolution");
+
+    const cloudErrorRisk = computeRecoveryRisk({
+      pendingOperations: 1,
+      unsyncedDrafts: 0,
+      contextCompletenessRatio: 1,
+      secondsSinceLastCloudCheckpoint: 5,
+      connectivityAvailable: true,
+      serverRevision: 0,
+      cloudError: "relation \"workspace_revisions\" does not exist",
+    });
+    expect(cloudErrorRisk.riskLevel).toBe("high");
+    expect(cloudErrorRisk.statusTone).toBe("warning");
+    expect(cloudErrorRisk.statusLabel).toBe("Cloud sync error · Local work protected");
+
+    // 6/7 completeness exposes exact missing context field (no widget selected by default)
+    const ctxSixOfSeven = createDefaultContext("ws-test", "dev-1", "Laptop");
+    ctxSixOfSeven.formulaScratchpad = { expression: "=SUM(A, B)", inputs: { A: 10, B: 20 } };
+    const reportSix = evaluateContextCompleteness(ctxSixOfSeven);
+    expect(reportSix.captured).toBe(6);
+    const missing = reportSix.items.filter((i) => !i.captured).map((i) => i.label);
+    expect(missing).toEqual(["Selected widget"]);
   });
 
   it("persists continuity events in Dexie and preserves completed steps + unknown verification guard in Action Ledger", async () => {

@@ -16,11 +16,16 @@ export interface RecoveryRiskInput {
   contextCompletenessRatio: number;
   secondsSinceLastCloudCheckpoint: number;
   connectivityAvailable: boolean;
+  serverRevision?: number;
+  conflictCount?: number;
+  cloudError?: string | null;
 }
 
 export interface RecoveryRiskReport {
   score: number;
   riskLevel: "low" | "medium" | "high";
+  statusLabel: string;
+  statusTone: "synced" | "pending" | "local_only" | "warning" | "error";
   headline: string;
   summary: string;
 }
@@ -61,20 +66,37 @@ export function computeRecoveryRisk(input: RecoveryRiskInput): RecoveryRiskRepor
     )
   );
 
+  const hasConflict = (input.conflictCount ?? 0) > 0;
+  const hasCloudError = Boolean(input.cloudError);
+  const noCloudBaseline = input.serverRevision === 0;
+
   const score = Math.round(35 * p + 25 * d + 25 * c + 15 * s);
   const riskLevel: RecoveryRiskReport["riskLevel"] =
-    !input.connectivityAvailable && (input.pendingOperations > 0 || input.unsyncedDrafts > 0)
+    hasConflict || (!input.connectivityAvailable && (input.pendingOperations > 0 || input.unsyncedDrafts > 0))
       ? "high"
       : score >= 55
       ? "high"
-      : score >= 25
+      : score >= 25 || hasCloudError || (noCloudBaseline && (input.pendingOperations > 0 || input.unsyncedDrafts > 0))
       ? "medium"
       : "low";
+
+  if (hasConflict) {
+    return {
+      score: Math.max(score, 65),
+      riskLevel: "high",
+      statusLabel: "Conflict requires resolution",
+      statusTone: "error",
+      headline: "Divergent revisions detected",
+      summary: `${input.conflictCount} conflict(s) blocked cloud sync. Open Conflict Resolution before committing further changes.`,
+    };
+  }
 
   if (!input.connectivityAvailable) {
     return {
       score,
       riskLevel,
+      statusLabel: "Offline · Local protection active",
+      statusTone: "warning",
       headline: "Internet connection interrupted",
       summary:
         input.pendingOperations > 0
@@ -83,18 +105,55 @@ export function computeRecoveryRisk(input: RecoveryRiskInput): RecoveryRiskRepor
     };
   }
 
+  if (hasCloudError) {
+    return {
+      score,
+      riskLevel: input.pendingOperations > 0 ? "high" : "medium",
+      statusLabel: "Cloud sync error · Local work protected",
+      statusTone: "warning",
+      headline: "Cloud synchronization failed",
+      summary: `${input.cloudError} Local edits (${input.pendingOperations} queued) remain safe in IndexedDB.`,
+    };
+  }
+
+  if (noCloudBaseline && (input.pendingOperations > 0 || input.unsyncedDrafts > 0)) {
+    return {
+      score,
+      riskLevel,
+      statusLabel: "Local-only protection · No cloud revision yet",
+      statusTone: "pending",
+      headline: "Protected locally, awaiting initial cloud revision",
+      summary: `${input.pendingOperations} queued commit(s) and ${input.unsyncedDrafts} draft(s) are saved locally; cloud revision is still #0.`,
+    };
+  }
+
   if (input.pendingOperations > 0 || input.unsyncedDrafts > 0) {
     return {
       score,
       riskLevel,
+      statusLabel: "Local protection active · Cloud sync pending",
+      statusTone: "pending",
       headline: "Unsynchronized work detected",
       summary: `${input.pendingOperations} queued commit(s) and ${input.unsyncedDrafts} draft(s) are protected locally while cloud sync runs.`,
+    };
+  }
+
+  if (noCloudBaseline) {
+    return {
+      score,
+      riskLevel: "medium",
+      statusLabel: "Local-only recovery available",
+      statusTone: "local_only",
+      headline: "Local checkpoints protected · Cloud revision #0",
+      summary: "Work is saved in browser IndexedDB, with no committed cloud revision baseline recorded yet.",
     };
   }
 
   return {
     score,
     riskLevel,
+    statusLabel: "Protected and synced",
+    statusTone: "synced",
     headline: "Workspace protected & synchronized",
     summary: "All committed changes and active context checkpoints match the latest cloud revision.",
   };

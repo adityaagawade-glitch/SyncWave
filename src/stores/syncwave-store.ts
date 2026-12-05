@@ -42,7 +42,6 @@ import {
   redeemCloudInvite,
   resolveOrCreatePrimaryCloudWorkspace,
   sendDeviceHeartbeat,
-  setWorkspaceMemberRole,
 } from "@/integrations/supabase/sync-transport";
 import type {
   CheckpointRecord,
@@ -121,6 +120,7 @@ export interface SyncWaveState {
   localRevision: number;
   serverRevision: number;
   role: WorkspaceRole;
+  serverRole: WorkspaceRole | null;
 
   syncState: SyncMachineState;
   simulatedOffline: boolean;
@@ -242,6 +242,7 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
   localRevision: 1,
   serverRevision: isSupabaseConfigured ? 0 : 1,
   role: "owner",
+  serverRole: null,
 
   syncState: "idle",
   simulatedOffline: false,
@@ -403,15 +404,8 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
     }
   },
 
+  // Local UI permission preview simulator; never mutates authoritative DB membership
   switchMemberRole: async (newRole) => {
-    const { workspaceId, user, simulatedOffline, browserOnline } = get();
-    if (isSupabaseConfigured && user && !simulatedOffline && browserOnline) {
-      const res = await setWorkspaceMemberRole(workspaceId, user.id, newRole);
-      if (!res.ok) return { error: res.error };
-      set({ role: newRole });
-      await get().refreshFromCloud();
-      return {};
-    }
     set({ role: newRole });
     return {};
   },
@@ -927,6 +921,7 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       localRevision: activeLocalRev,
       serverRevision: snap.revision,
       role: snap.role,
+      serverRole: snap.role,
       remoteDevices: snap.devices,
       resumePlan: resume.plan,
       showResumeCard: hasRemoteOrLocalContext && get().showResumeCard !== false ? true : get().showResumeCard,

@@ -6,6 +6,7 @@ import {
   Cloud,
   Download,
   HardDrive,
+  RefreshCw,
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
@@ -20,9 +21,10 @@ import {
   type LocalContinuityEventRow,
 } from "@/engine/local-persistence/db";
 import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
+import { isSupabaseConfigured } from "@/integrations/supabase/client";
 import {
-  fetchCloudActivity,
-  fetchCloudRevisions,
+  fetchCloudActivityWithStatus,
+  fetchCloudRevisionsWithStatus,
 } from "@/integrations/supabase/sync-transport";
 import {
   getSafeResumeGuidance,
@@ -62,7 +64,9 @@ export function RecoveryPage() {
     document: currentDoc,
     context,
     outbox,
+    conflicts,
     serverRevision,
+    lastSyncError,
     deviceId,
     deviceName,
     snapshots,
@@ -71,15 +75,18 @@ export function RecoveryPage() {
     simulatedOffline,
     browserOnline,
     loadWorkspace,
+    drainSyncQueues,
     restoreRevision,
   } = useSyncWaveStore();
 
   const [cloudRevs, setCloudRevs] = useState<CloudRevisionRow[]>([]);
+  const [cloudFetchError, setCloudFetchError] = useState<string | null>(null);
   const [activity, setActivity] = useState<CloudActivityRow[]>([]);
   const [continuityEvents, setContinuityEvents] = useState<LocalContinuityEventRow[]>([]);
   const [publishAction, setPublishAction] = useState<LocalActionLedgerRow | null>(null);
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const [restoredBanner, setRestoredBanner] = useState<string | null>(null);
+  const [retryingSync, setRetryingSync] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<{
     label: string;
     doc: WorkspaceDocument;
@@ -96,13 +103,21 @@ export function RecoveryPage() {
       context.publishWizard?.step ?? 1,
       currentDoc.publishState.status === "published"
     ).then(setPublishAction);
-    if (user && !simulatedOffline) {
-      void fetchCloudRevisions(targetId).then((rows) =>
-        setCloudRevs(rows as CloudRevisionRow[])
-      );
-      void fetchCloudActivity(targetId).then((rows) =>
-        setActivity(rows as CloudActivityRow[])
-      );
+    setCloudFetchError(null);
+    if (user && isSupabaseConfigured && !simulatedOffline) {
+      void fetchCloudRevisionsWithStatus(targetId).then((res) => {
+        if (res.ok) setCloudRevs(res.data as CloudRevisionRow[]);
+        else {
+          setCloudRevs([]);
+          setCloudFetchError(res.error);
+        }
+      });
+      void fetchCloudActivityWithStatus(targetId).then((res) => {
+        if (res.ok) setActivity(res.data as CloudActivityRow[]);
+      });
+    } else {
+      setCloudRevs([]);
+      setActivity([]);
     }
   }, [
     loadWorkspace,
@@ -122,7 +137,28 @@ export function RecoveryPage() {
     contextCompletenessRatio: completeness.ratio,
     secondsSinceLastCloudCheckpoint: Math.max(0, (Date.now() - latestCloudTs) / 1000),
     connectivityAvailable: browserOnline && !simulatedOffline,
+    serverRevision,
+    conflictCount: conflicts.length,
+    cloudError: lastSyncError ?? cloudFetchError,
   });
+  const missingContextItems = completeness.items.filter((i) => !i.captured);
+  const handleRetrySync = async () => {
+    setRetryingSync(true);
+    try {
+      await drainSyncQueues();
+      if (user && isSupabaseConfigured && !simulatedOffline) {
+        const revRes = await fetchCloudRevisionsWithStatus(targetId);
+        if (revRes.ok) {
+          setCloudRevs(revRes.data as CloudRevisionRow[]);
+          setCloudFetchError(null);
+        } else {
+          setCloudFetchError(revRes.error);
+        }
+      }
+    } finally {
+      setRetryingSync(false);
+    }
+  };
   const actionGuidance = publishAction ? getSafeResumeGuidance(publishAction) : null;
 
   const handleExport = async () => {
@@ -185,14 +221,29 @@ export function RecoveryPage() {
         <section className="silver-glass-elevated rounded-2xl p-5 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <ShieldCheck
                   className={`h-4 w-4 ${
-                    risk.riskLevel === "low" ? "text-[#B8F34A]" : "text-[#EAB45B]"
+                    risk.statusTone === "synced"
+                      ? "text-[#B8F34A]"
+                      : risk.statusTone === "error"
+                      ? "text-[#F07178]"
+                      : "text-[#EAB45B]"
                   }`}
                   aria-hidden="true"
                 />
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#A4ABB5]">
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                    risk.statusTone === "synced"
+                      ? "border-[#B8F34A]/40 bg-[#B8F34A]/10 text-[#B8F34A]"
+                      : risk.statusTone === "error"
+                      ? "border-[#F07178]/40 bg-[#F07178]/10 text-[#F07178]"
+                      : "border-[#EAB45B]/40 bg-[#EAB45B]/10 text-[#EAB45B]"
+                  }`}
+                >
+                  {risk.statusLabel}
+                </span>
+                <span className="text-[11px] uppercase tracking-wider text-[#777F8B]">
                   Continuity Guardian · {risk.riskLevel.toUpperCase()} RISK ({risk.score}/100)
                 </span>
               </div>
@@ -203,6 +254,22 @@ export function RecoveryPage() {
                 Active session on {deviceName}. {risk.summary}
               </p>
             </div>
+
+            {user &&
+              isSupabaseConfigured &&
+              browserOnline &&
+              !simulatedOffline &&
+              (outbox.length > 0 || serverRevision === 0 || Boolean(lastSyncError ?? cloudFetchError)) && (
+                <TactileButton
+                  size="sm"
+                  variant="primary"
+                  disabled={retryingSync}
+                  onClick={() => void handleRetrySync()}
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${retryingSync ? "animate-spin" : ""}`} aria-hidden="true" />
+                  {retryingSync ? "Syncing…" : "Sync Now"}
+                </TactileButton>
+              )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -220,7 +287,11 @@ export function RecoveryPage() {
             </div>
             <div className="rounded-xl bg-[#090A0C] p-3">
               <p className="text-[11px] text-[#777F8B]">Latest cloud revision</p>
-              <p className="mt-1 text-lg font-bold text-[#B8F34A] tabular-nums">
+              <p
+                className={`mt-1 text-lg font-bold tabular-nums ${
+                  serverRevision > 0 ? "text-[#B8F34A]" : "text-[#EAB45B]"
+                }`}
+              >
                 #{serverRevision}
               </p>
             </div>
@@ -229,6 +300,36 @@ export function RecoveryPage() {
               <p className="mt-1 text-lg font-bold text-[#F2F3F5] tabular-nums">
                 {actionGuidance ? `${actionGuidance.completedCount}/${actionGuidance.totalSteps}` : "0/4"}
               </p>
+            </div>
+          </div>
+
+          {/* Interactive Context Completeness Breakdown */}
+          <div className="rounded-xl border border-[rgba(191,198,209,0.14)] bg-[#090A0C] p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-[#F2F3F5]">
+                Captured Context Breakdown ({completeness.captured}/{completeness.total})
+              </span>
+              {missingContextItems.length > 0 ? (
+                <span className="text-[11px] text-[#EAB45B]">
+                  Missing: {missingContextItems.map((m) => m.label).join(", ")}
+                </span>
+              ) : (
+                <span className="text-[11px] text-[#B8F34A]">All adapter signals captured</span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {completeness.items.map((item) => (
+                <span
+                  key={item.label}
+                  className={`rounded-md border px-2 py-0.5 text-[11px] ${
+                    item.captured
+                      ? "border-[#B8F34A]/30 bg-[#B8F34A]/10 text-[#B8F34A]"
+                      : "border-[#EAB45B]/35 bg-[#EAB45B]/10 text-[#EAB45B]"
+                  }`}
+                >
+                  {item.captured ? "✓" : "○"} {item.label}
+                </span>
+              ))}
             </div>
           </div>
 
@@ -352,9 +453,21 @@ export function RecoveryPage() {
               <Cloud className="h-4 w-4 text-[#C65A35]" aria-hidden="true" />
               Cloud Revisions ({cloudRevs.length})
             </h2>
-            {cloudRevs.length === 0 ? (
+            {cloudFetchError ? (
+              <div className="rounded-lg border border-[#F07178]/35 bg-[#F07178]/10 p-3 text-xs text-[#F07178] space-y-1">
+                <p className="font-semibold">Cloud revision query failed</p>
+                <p>{cloudFetchError}</p>
+                <p className="text-[11px] text-[#BFC6D1]">
+                  Ensure Supabase SQL migrations (`202612050005` &amp; `202612050006`) are executed in your project and retry sync. Local checkpoints remain protected.
+                </p>
+              </div>
+            ) : cloudRevs.length === 0 ? (
               <p className="text-xs text-[#BFC6D1]">
-                No cloud revisions fetched yet (sign in to view immutable server revisions).
+                {!user
+                  ? "Sign in to sync and view immutable cloud revisions."
+                  : simulatedOffline
+                  ? "Offline simulation active — reconnect to fetch cloud revisions."
+                  : `No cloud revisions committed yet for this workspace (latest cloud rev #${serverRevision}). Use Sync Now or make an edit to create cloud revision #1.`}
               </p>
             ) : (
               <ul className="space-y-2 max-h-96 overflow-y-auto">

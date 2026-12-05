@@ -7,7 +7,7 @@ import { TactileButton } from "@/components/ui/TactileButton";
 import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import {
-  listUserDevicesService,
+  listUserDevicesWithStatus,
   revokeDeviceService,
 } from "@/modules/auth/services/auth.service";
 import type { RegisteredDeviceRecord } from "@/modules/auth/types/auth.types";
@@ -20,8 +20,10 @@ export function DevicesAndSettingsPage() {
     deviceId,
     deviceName,
     role,
+    serverRole,
     remoteDevices,
     outbox,
+    snapshots,
     contextSync,
     storagePersisted,
     user,
@@ -36,6 +38,7 @@ export function DevicesAndSettingsPage() {
   const [displayNameInput, setDisplayNameInput] = useState(profile?.display_name ?? "");
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
   const [cloudDevices, setCloudDevices] = useState<RegisteredDeviceRecord[]>([]);
+  const [cloudDevicesError, setCloudDevicesError] = useState<string | null>(null);
   const [roleError, setRoleError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,9 +52,18 @@ export function DevicesAndSettingsPage() {
   useEffect(() => {
     if (!user?.id) {
       setCloudDevices([]);
+      setCloudDevicesError(null);
       return;
     }
-    void listUserDevicesService(user.id).then(setCloudDevices);
+    void listUserDevicesWithStatus(user.id).then((res) => {
+      if (res.ok) {
+        setCloudDevices(res.devices);
+        setCloudDevicesError(null);
+      } else {
+        setCloudDevices([]);
+        setCloudDevicesError(res.error);
+      }
+    });
   }, [user]);
 
   const handleSaveProfile = async () => {
@@ -63,8 +75,13 @@ export function DevicesAndSettingsPage() {
   const handleRevokeDevice = async (rowId: string) => {
     if (!user?.id) return;
     await revokeDeviceService(user.id, rowId);
-    const updated = await listUserDevicesService(user.id);
-    setCloudDevices(updated);
+    const updated = await listUserDevicesWithStatus(user.id);
+    if (updated.ok) {
+      setCloudDevices(updated.devices);
+      setCloudDevicesError(null);
+    } else {
+      setCloudDevicesError(updated.error);
+    }
   };
 
   const hasUnsynced = outbox.length > 0 || Boolean(contextSync?.contextDirty);
@@ -76,7 +93,11 @@ export function DevicesAndSettingsPage() {
     }
     if (
       wipeLocal &&
-      !window.confirm("Remove all local IndexedDB drafts and pending operations on this device?")
+      !window.confirm(
+        `Remove all local IndexedDB data on this device (${outbox.length} queued commit(s), ${snapshots.length} checkpoint(s)${
+          contextSync?.contextDirty ? ", 1 unsynced context snapshot" : ""
+        })?`
+      )
     ) {
       return;
     }
@@ -163,20 +184,26 @@ export function DevicesAndSettingsPage() {
           </p>
         </section>
 
-        {/* Server-Enforced Permissions Simulation */}
+        {/* Local UI Permission Preview Simulator */}
         <section className="rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-mono-head text-sm font-semibold text-[#F5F7FA]">
               <ShieldCheck className="h-4 w-4 text-[#B8F34A]" aria-hidden="true" />
-              Workspace Permission Role ({role})
+              Permission Simulator (Local UI Preview)
             </h2>
+            <span className="rounded border border-[rgba(191,198,209,0.18)] bg-[#18191F] px-2 py-0.5 text-[11px] text-[#BFC6D1]">
+              Server DB Role:{" "}
+              <strong className="uppercase text-[#F5F7FA]">{serverRole ?? "local"}</strong>
+              {" · "}Preview: <strong className="uppercase text-[#B8F34A]">{role}</strong>
+            </span>
           </div>
           <p className="text-xs leading-relaxed text-[#BFC6D1]">
-            Switch to <strong className="text-[#F5F7FA]">Viewer</strong> to test read-only adaptation while keeping uncommitted drafts safely preserved in local context.
+            Preview how Studio adapts in <strong className="text-[#F5F7FA]">Viewer</strong> or{" "}
+            <strong className="text-[#F5F7FA]">Editor</strong> mode while keeping local drafts preserved. This toggle only simulates UI state locally and never alters real server permissions.
           </p>
           <div className="max-w-xs">
             <ChordTabs<WorkspaceRole>
-              ariaLabel="Workspace member role"
+              ariaLabel="Permission simulator role"
               value={role}
               onValueChange={(nextRole) => {
                 setRoleError(null);
@@ -196,10 +223,20 @@ export function DevicesAndSettingsPage() {
 
         {/* Registered Devices */}
         <section className="rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-5 space-y-3">
-          <h2 className="font-mono-head text-sm font-semibold text-[#F5F7FA]">
-            Registered Cloud Devices ({cloudDevices.length || remoteDevices.length})
-          </h2>
-          {cloudDevices.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-mono-head text-sm font-semibold text-[#F5F7FA]">
+              Registered Cloud Devices ({cloudDevices.length})
+            </h2>
+            <span className="text-[11px] text-[#777F8B]">
+              Local installation: <strong className="text-[#BFC6D1]">{deviceName}</strong>
+            </span>
+          </div>
+          {cloudDevicesError ? (
+            <div className="rounded-lg border border-[#F07178]/35 bg-[#F07178]/10 p-3 text-xs text-[#F07178] space-y-1">
+              <p className="font-semibold">Unable to load cloud device registry</p>
+              <p>{cloudDevicesError}</p>
+            </div>
+          ) : cloudDevices.length > 0 ? (
             <ul className="space-y-2">
               {cloudDevices.map((d) => (
                 <li
@@ -242,7 +279,9 @@ export function DevicesAndSettingsPage() {
             </ul>
           ) : remoteDevices.length === 0 ? (
             <p className="text-xs text-[#BFC6D1]">
-              No other registered devices recorded yet. Sign in on a second device to view its status.
+              {user
+                ? "This browser is currently running locally and has not written a cloud device record yet."
+                : "Sign in to register and track devices across browsers."}
             </p>
           ) : (
             <ul className="space-y-2">
