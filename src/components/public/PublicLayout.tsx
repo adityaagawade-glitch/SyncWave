@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { SyncWaveLogo } from "@/components/ui/SyncWaveLogo";
 import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
+import { useSyncWaveStore } from "@/stores/syncwave-store";
 
 const NAV_ITEMS = [
   { label: "Product", to: "/product" },
@@ -20,7 +22,9 @@ interface PublicLayoutProps {
 
 export function PublicLayout({ title, description, children }: PublicLayoutProps) {
   const { pathname, hash } = useLocation();
+  const user = useSyncWaveStore((s) => s.user);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -82,7 +86,9 @@ export function PublicLayout({ title, description, children }: PublicLayoutProps
                 >
                   {item.label}
                   {isActive && (
-                    <span
+                    <motion.span
+                      layoutId={shouldReduceMotion ? undefined : "public-nav-underline"}
+                      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
                       aria-hidden="true"
                       className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-[#C65A35]"
                     />
@@ -93,12 +99,21 @@ export function PublicLayout({ title, description, children }: PublicLayoutProps
           </nav>
 
           <div className="hidden items-center gap-5 lg:flex">
-            <Link
-              to="/login"
-              className="text-sm font-medium text-[#A4ABB5] transition-colors hover:text-[#F2F3F5]"
-            >
-              Sign In
-            </Link>
+            {user ? (
+              <Link
+                to="/app/settings"
+                className="text-sm font-medium text-[#A4ABB5] transition-colors hover:text-[#F2F3F5] max-w-[180px] truncate"
+              >
+                {user.email ?? "Account"}
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                className="text-sm font-medium text-[#A4ABB5] transition-colors hover:text-[#F2F3F5]"
+              >
+                Sign In
+              </Link>
+            )}
             <Link
               to="/app"
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#C65A35] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#D46B47]"
@@ -119,43 +134,51 @@ export function PublicLayout({ title, description, children }: PublicLayoutProps
           </button>
         </div>
 
-        {mobileMenuOpen && (
-          <div className="glass-popover border-t border-[rgba(191,198,209,0.16)] px-4 py-4 lg:hidden">
-            <nav className="flex flex-col gap-1.5">
-              {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                    pathname === item.to
-                      ? "bg-[rgba(191,198,209,0.08)] text-[#F2F3F5]"
-                      : "text-[#A4ABB5] hover:bg-[rgba(191,198,209,0.06)] hover:text-[#F2F3F5]"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <div className="mt-2 flex flex-col gap-2.5 border-t border-[rgba(191,198,209,0.16)] pt-3">
-                <Link
-                  to="/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-3 py-2 text-center text-sm font-medium text-[#A4ABB5] hover:text-[#F2F3F5]"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/app"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#C65A35] px-4 py-2.5 text-sm font-semibold text-white"
-                >
-                  Launch App
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </nav>
-          </div>
-        )}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={shouldReduceMotion ? false : { opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+              className="glass-popover border-t border-[rgba(191,198,209,0.16)] px-4 py-4 lg:hidden"
+            >
+              <nav className="flex flex-col gap-1.5">
+                {NAV_ITEMS.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                      pathname === item.to
+                        ? "bg-[rgba(191,198,209,0.08)] text-[#F2F3F5]"
+                        : "text-[#A4ABB5] hover:bg-[rgba(191,198,209,0.06)] hover:text-[#F2F3F5]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+                <div className="mt-2 flex flex-col gap-2.5 border-t border-[rgba(191,198,209,0.16)] pt-3">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="px-3 py-2 text-center text-sm font-medium text-[#A4ABB5] hover:text-[#F2F3F5]"
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    to="/app"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#C65A35] px-4 py-2.5 text-sm font-semibold text-white"
+                  >
+                    Launch App
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              </nav>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <main>{children}</main>

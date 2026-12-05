@@ -29,9 +29,6 @@ export function AboutPage() {
     >
       <section className="px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
         <div className="mx-auto max-w-[1240px]">
-          <p className="silver-glass-pill mb-5 inline-flex rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#A4ABB5]">
-            OUR STORY
-          </p>
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-[#F2F3F5] sm:text-5xl">
             The future of work shouldn&apos;t depend on one device.
           </h1>

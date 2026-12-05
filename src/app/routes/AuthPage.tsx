@@ -182,9 +182,14 @@ export function AuthPage({ mode }: AuthPageProps) {
               Already have an account? Sign in
             </Link>
           )}
-          <Link to="/app" className="hover:text-[#F5F7FA]">
-            Workspaces →
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link to="/" className="hover:text-[#F5F7FA]">
+              Website
+            </Link>
+            <Link to="/app" className="font-medium text-[#C65A35] hover:underline">
+              Workspaces →
+            </Link>
+          </div>
         </div>
       </div>
     </div>

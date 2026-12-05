@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { PublicLayout } from "@/components/public/PublicLayout";
 
@@ -76,6 +77,7 @@ const FAQ_GROUPS = [
 
 export function FaqPage() {
   const [openKey, setOpenKey] = useState<string | null>("Q1. What is SyncWave?");
+  const shouldReduceMotion = useReducedMotion();
 
   return (
     <PublicLayout
@@ -119,11 +121,19 @@ export function FaqPage() {
                         aria-hidden="true"
                       />
                     </button>
-                    {isOpen && (
-                      <div className="border-t border-[rgba(191,198,209,0.12)] px-5 py-4 text-sm leading-relaxed text-[#A4ABB5]">
-                        {item.a}
-                      </div>
-                    )}
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                          transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+                          className="border-t border-[rgba(191,198,209,0.12)] px-5 py-4 text-sm leading-relaxed text-[#A4ABB5]"
+                        >
+                          {item.a}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 );
               })}

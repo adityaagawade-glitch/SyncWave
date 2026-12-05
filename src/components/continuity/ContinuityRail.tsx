@@ -7,7 +7,6 @@ import {
   Eye,
   FileText,
   FlaskConical,
-  History,
   Laptop,
   QrCode,
   RefreshCw,
@@ -15,10 +14,10 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { CrossDeviceHandoffModal } from "@/components/continuity/CrossDeviceHandoffModal";
 import { ChordTabs } from "@/components/ui/ChordTabs";
 import { DynamicButton } from "@/components/ui/DynamicButton";
@@ -58,6 +57,8 @@ export function ContinuityRail() {
     drainSyncQueues,
   } = useSyncWaveStore();
 
+  const { pathname } = useLocation();
+  const shouldReduceMotion = useReducedMotion();
   const [handoffOpen, setHandoffOpen] = useState(false);
   const [telemetryOpen, setTelemetryOpen] = useState(false);
   const [demoDrawerOpen, setDemoDrawerOpen] = useState(false);
@@ -217,13 +218,14 @@ export function ContinuityRail() {
     <>
       <header
         ref={containerRef}
-        className="sticky top-0 z-40 h-16 border-b border-[rgba(191,198,209,0.16)] bg-[#090A0C]/95 backdrop-blur-md"
+        className="sticky top-0 z-40 border-b border-[rgba(191,198,209,0.16)] bg-[#090A0C]/95 backdrop-blur-md"
       >
-        <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-3 px-4">
-          {/* Left: Quiet identity & live sync indicator */}
+        <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-3 px-4">
+          {/* Left: Identity, Website Home link & Live Sync indicator */}
           <div className="flex items-center gap-3">
             <Link
-              to="/app"
+              to="/"
+              title="Back to SyncWave Website"
               className="hover:opacity-90 transition-opacity"
             >
               <SyncWaveLogo size="sm" />
@@ -231,7 +233,7 @@ export function ContinuityRail() {
 
             <span className="hidden sm:inline h-4 w-px bg-[rgba(191,198,209,0.18)]" aria-hidden="true" />
 
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-[#A4ABB5]">
+            <span className="hidden xl:inline-flex items-center gap-1.5 text-[11px] text-[#A4ABB5]">
               <Laptop className="h-3.5 w-3.5 text-[#777F8B]" aria-hidden="true" />
               {deviceName}
             </span>
@@ -241,8 +243,78 @@ export function ContinuityRail() {
             </div>
           </div>
 
-          {/* Right: 3 calm navigation & demo controls */}
+          {/* Center: Unified Single-App Navigation */}
+          <nav aria-label="Workspace navigation" className="hidden lg:flex items-center gap-1">
+            {[
+              { label: "Workspaces", to: "/app", active: pathname === "/app" },
+              {
+                label: "Studio",
+                to: `/app/w/${workspaceId}`,
+                active:
+                  (pathname.startsWith("/app/w/") || pathname.startsWith("/app/workspaces/")) &&
+                  !pathname.endsWith("/recovery") &&
+                  !pathname.endsWith("/conflicts"),
+              },
+              {
+                label: "Recovery",
+                to: `/app/w/${workspaceId}/recovery`,
+                active: pathname.endsWith("/recovery") || pathname.includes("/app/history/"),
+              },
+              {
+                label: conflicts.length > 0 ? `Conflicts (${conflicts.length})` : "Conflicts",
+                to: `/app/w/${workspaceId}/conflicts`,
+                active: pathname.endsWith("/conflicts"),
+                alert: conflicts.length > 0,
+              },
+              {
+                label: "Devices",
+                to: "/app/devices",
+                active: pathname === "/app/devices" || pathname === "/app/settings",
+              },
+            ].map((item) => (
+              <Link
+                key={item.label}
+                to={item.to}
+                className={`relative rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  item.active
+                    ? "bg-[rgba(191,198,209,0.08)] text-[#F2F3F5]"
+                    : item.alert
+                    ? "text-[#F07178] hover:bg-[#F07178]/10"
+                    : "text-[#A4ABB5] hover:bg-[rgba(191,198,209,0.055)] hover:text-[#F2F3F5]"
+                }`}
+              >
+                {item.label}
+                {item.active && (
+                  <motion.span
+                    layoutId={shouldReduceMotion ? undefined : "app-nav-underline"}
+                    transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                    aria-hidden="true"
+                    className="absolute inset-x-2 -bottom-[15px] h-0.5 rounded-full bg-[#C65A35]"
+                  />
+                )}
+              </Link>
+            ))}
+          </nav>
+
+          {/* Right: Auth / Settings + Handoff + Diagnostics */}
           <div ref={controlsTriggerRef} className="relative flex items-center gap-2">
+            {user ? (
+              <Link
+                to="/app/settings"
+                title={`Signed in as ${user.email}`}
+                className="hidden sm:inline-flex h-7 items-center rounded-lg border border-[rgba(191,198,209,0.16)] bg-[rgba(191,198,209,0.055)] px-2.5 text-xs font-medium text-[#A4ABB5] hover:text-[#F2F3F5] transition-colors max-w-[140px] truncate"
+              >
+                {user.email ?? "Account"}
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                className="hidden sm:inline-flex h-7 items-center rounded-lg border border-[rgba(191,198,209,0.16)] bg-[rgba(191,198,209,0.055)] px-2.5 text-xs font-medium text-[#A4ABB5] hover:text-[#F2F3F5] transition-colors"
+              >
+                Sign In
+              </Link>
+            )}
+
             <TactileButton
               size="sm"
               variant="secondary"
@@ -252,14 +324,6 @@ export function ContinuityRail() {
               <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Handoff</span>
             </TactileButton>
-
-            <Link
-              to={`/app/w/${workspaceId}/recovery`}
-              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[rgba(191,198,209,0.16)] bg-[rgba(191,198,209,0.055)] px-2.5 text-xs font-medium text-[#F2F3F5] hover:bg-[rgba(191,198,209,0.12)] transition-colors"
-            >
-              <History className="h-3.5 w-3.5 text-[#A4ABB5]" aria-hidden="true" />
-              <span className="hidden sm:inline">Recovery</span>
-            </Link>
 
             <TactileButton
               size="sm"
@@ -276,6 +340,52 @@ export function ContinuityRail() {
             </TactileButton>
           </div>
         </div>
+
+        {/* Mobile / Tablet unified one-roof sub-nav */}
+        <nav
+          aria-label="Mobile workspace navigation"
+          className="flex items-center gap-1.5 overflow-x-auto border-t border-[rgba(191,198,209,0.12)] px-4 py-2 lg:hidden"
+        >
+          {[
+            { label: "Workspaces", to: "/app", active: pathname === "/app" },
+            {
+              label: "Studio",
+              to: `/app/w/${workspaceId}`,
+              active:
+                (pathname.startsWith("/app/w/") || pathname.startsWith("/app/workspaces/")) &&
+                !pathname.endsWith("/recovery") &&
+                !pathname.endsWith("/conflicts"),
+            },
+            {
+              label: "Recovery",
+              to: `/app/w/${workspaceId}/recovery`,
+              active: pathname.endsWith("/recovery"),
+            },
+            {
+              label: conflicts.length > 0 ? `Conflicts (${conflicts.length})` : "Conflicts",
+              to: `/app/w/${workspaceId}/conflicts`,
+              active: pathname.endsWith("/conflicts"),
+            },
+            {
+              label: "Devices",
+              to: "/app/devices",
+              active: pathname === "/app/devices" || pathname === "/app/settings",
+            },
+            { label: user ? "Settings" : "Sign In", to: user ? "/app/settings" : "/login", active: false },
+          ].map((item) => (
+            <Link
+              key={item.label}
+              to={item.to}
+              className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium ${
+                item.active
+                  ? "bg-[#C65A35] text-white"
+                  : "bg-[rgba(191,198,209,0.06)] text-[#A4ABB5]"
+              }`}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
       </header>
 
       {typeof document !== "undefined" &&

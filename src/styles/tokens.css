@@ -24,6 +24,7 @@
   --font-heading: "Inter", system-ui, -apple-system, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @layer base {
@@ -32,12 +33,23 @@
     color: var(--text-primary);
     font-family: var(--font-body);
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: rgba(198, 90, 53, 0.35);
+    color: #F2F3F5;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-action);
+    outline-offset: 2px;
   }
 }
 
@@ -80,6 +92,19 @@
     border: 1px solid var(--border-subtle);
     backdrop-filter: blur(12px) saturate(115%);
     -webkit-backdrop-filter: blur(12px) saturate(115%);
+  }
+
+  @keyframes sync-travel {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(220%);
+    }
+  }
+
+  .animate-sync-travel {
+    animation: sync-travel 2.4s var(--ease-out) infinite;
   }
 }
 
