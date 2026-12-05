@@ -1,0 +1,9 @@
+{
+  "name": "SyncWave",
+  "short_name": "SyncWave",
+  "description": "Local-first workflow continuity engine and studio that resumes unfinished work across interruptions and devices.",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#0B1120",
+  "theme_color": "#0F172A"
+}

@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+:root {
+  --sw-bg: #0b1120;
+  --sw-surface: #0f172a;
+  --sw-card: #161f33;
+  --sw-card-elevated: #1c2740;
+  --sw-muted: #1e293b;
+  --sw-border: #2a3752;
+  --sw-border-strong: #3b4c6e;
+  --sw-fg: #f8fafc;
+  --sw-fg-muted: #94a3b8;
+  --sw-fg-subtle: #64748b;
+  --sw-accent: #3b82f6;
+  --sw-accent-hover: #2563eb;
+  --sw-accent-soft: rgba(59, 130, 246, 0.14);
+  --sw-synced: #22c55e;
+  --sw-synced-soft: rgba(34, 197, 94, 0.14);
+  --sw-pending: #f59e0b;
+  --sw-pending-soft: rgba(245, 158, 11, 0.14);
+  --sw-danger: #ef4444;
+  --sw-danger-soft: rgba(239, 68, 68, 0.14);
+  --font-heading: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-body: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html,
+body {
+  font-family: var(--font-body);
+  background-color: var(--sw-bg);
+  color: var(--sw-fg);
+  overflow-x: clip;
+}
+
+.font-mono-head {
+  font-family: var(--font-heading);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
