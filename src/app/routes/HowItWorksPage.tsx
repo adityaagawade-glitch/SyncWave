@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { PublicLayout } from "@/components/public/PublicLayout";
+import { HeroBackdrop, PublicLayout } from "@/components/public/PublicLayout";
 
 const RESTORATION_SEQUENCE = [
   "Authenticate",
@@ -20,10 +20,11 @@ export function HowItWorksPage() {
       description="Understand how SyncWave captures working context, preserves offline changes and reconstructs workflows across devices."
     >
       {/* HERO */}
-      <section className="px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
-        <div className="mx-auto max-w-[1240px]">
+      <section className="relative overflow-hidden px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
+        <HeroBackdrop subtle />
+        <div className="relative z-10 mx-auto max-w-[1240px]">
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-[#F2F3F5] sm:text-5xl">
-            From interruption to continuation.
+            From interruption to <span className="text-[#B8F34A]">continuation.</span>
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#A4ABB5]">
             SyncWave connects local persistence, cloud synchronization and context reconstruction to

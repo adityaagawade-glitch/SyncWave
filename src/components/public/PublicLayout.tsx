@@ -20,6 +20,35 @@ interface PublicLayoutProps {
   children: ReactNode;
 }
 
+export function HeroBackdrop({ subtle = false }: { subtle?: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 select-none overflow-hidden"
+    >
+      <img
+        src="/images/syncwave-bg.jpg"
+        alt=""
+        className={`h-full w-full object-cover object-right ${subtle ? "opacity-40" : "opacity-65"}`}
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(90deg, #090A0C 0%, rgba(9,10,12,0.88) 42%, rgba(9,10,12,0.38) 100%)",
+        }}
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(9,10,12,0.35) 0%, transparent 25%, transparent 75%, #090A0C 100%)",
+        }}
+      />
+    </div>
+  );
+}
+
 export function PublicLayout({ title, description, children }: PublicLayoutProps) {
   const { pathname, hash } = useLocation();
   const user = useSyncWaveStore((s) => s.user);

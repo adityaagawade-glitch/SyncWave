@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Lock, ShieldCheck } from "lucide-react";
-import { PublicLayout } from "@/components/public/PublicLayout";
+import { HeroBackdrop, PublicLayout } from "@/components/public/PublicLayout";
 
 export function SecurityPage() {
   return (
@@ -8,10 +8,11 @@ export function SecurityPage() {
       title="SyncWave Security — Access and Workspace Protection"
       description="Learn how SyncWave approaches authentication, device identity, workspace permissions and controlled synchronization."
     >
-      <section className="px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
-        <div className="mx-auto max-w-[1240px]">
+      <section className="relative overflow-hidden px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
+        <HeroBackdrop subtle />
+        <div className="relative z-10 mx-auto max-w-[1240px]">
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-[#F2F3F5] sm:text-5xl">
-            Your continuity. Your control.
+            Your continuity. <span className="text-[#B8F34A]">Your control.</span>
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#A4ABB5]">
             Your workspaces and working sessions remain associated with the right account and the

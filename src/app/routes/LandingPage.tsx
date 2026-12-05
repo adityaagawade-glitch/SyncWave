@@ -18,7 +18,7 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
-import { PublicLayout } from "@/components/public/PublicLayout";
+import { HeroBackdrop, PublicLayout } from "@/components/public/PublicLayout";
 import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
 
 const CAPABILITY_STRIP = [
@@ -188,9 +188,10 @@ export function LandingPage() {
       title="SyncWave — Your Work, Always in Sync"
       description="Preserve your working context, recover unfinished workflows and continue across devices with SyncWave, the cross-device workflow continuity engine."
     >
-      {/* HERO with Product Continuity Topology Background */}
+      {/* HERO with Product Continuity Image + Grid Background */}
       <section className="relative overflow-hidden px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:pb-24 lg:pt-20">
-        {/* Product Background: Workspace Canvas Grid + Cross-Device Sync Arcs */}
+        <HeroBackdrop />
+        {/* Workspace Canvas Grid + Sync Arc Overlay */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 select-none overflow-hidden"
@@ -199,7 +200,7 @@ export function LandingPage() {
             className="absolute inset-0"
             style={{
               backgroundImage:
-                "linear-gradient(to right, rgba(191,198,209,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(191,198,209,0.045) 1px, transparent 1px)",
+                "linear-gradient(to right, rgba(191,198,209,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(191,198,209,0.035) 1px, transparent 1px)",
               backgroundSize: "48px 48px",
               maskImage:
                 "radial-gradient(ellipse 75% 70% at 62% 45%, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0) 78%)",
@@ -207,31 +208,13 @@ export function LandingPage() {
                 "radial-gradient(ellipse 75% 70% at 62% 45%, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0) 78%)",
             }}
           />
-          <svg
-            viewBox="0 0 1240 520"
-            fill="none"
-            className="absolute left-1/2 top-1/2 h-full w-[1240px] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-55"
-          >
-            <path
-              d="M40 310 C 310 230, 520 390, 820 230 C 980 145, 1100 180, 1210 155"
-              stroke="rgba(191,198,209,0.12)"
-              strokeWidth="1.25"
-              strokeDasharray="6 6"
-            />
-            <path
-              d="M90 365 C 340 285, 560 415, 860 275 C 1010 205, 1110 235, 1210 215"
-              stroke="rgba(198,90,53,0.18)"
-              strokeWidth="1.25"
-            />
-            <circle cx="520" cy="312" r="3" fill="rgba(198,90,53,0.45)" />
-            <circle cx="860" cy="275" r="3.5" fill="rgba(184,243,74,0.45)" />
-          </svg>
         </div>
 
         <div className="relative z-10 mx-auto grid max-w-[1240px] items-center gap-12 lg:grid-cols-[0.88fr_1.12fr]">
           <div>
             <h1 className="max-w-xl text-4xl font-bold tracking-[-0.03em] text-[#F2F3F5] sm:text-5xl sm:leading-[1.06]">
-              Your work shouldn&apos;t restart when your device does.
+              Your work shouldn&apos;t restart{" "}
+              <span className="text-[#B8F34A]">when your device does.</span>
             </h1>
 
             <p className="mt-5 max-w-lg text-base leading-relaxed text-[#A4ABB5]">
@@ -475,7 +458,8 @@ export function LandingPage() {
         <div className="mx-auto max-w-[1240px]">
           <div className="max-w-2xl">
             <h2 className="text-3xl font-bold tracking-tight text-[#F2F3F5] sm:text-4xl">
-              Not just saved work. Reconstructed work.
+              Not just saved work.{" "}
+              <span className="text-[#B8F34A]">Reconstructed work.</span>
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#A4ABB5]">
               SyncWave preserves the operational context behind your digital workspace — combining
@@ -765,7 +749,8 @@ export function LandingPage() {
               className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C65A35] to-transparent"
             />
             <h2 className="text-3xl font-bold tracking-tight text-[#F2F3F5] sm:text-4xl">
-              Your next session starts where your last one ended.
+              Your next session starts{" "}
+              <span className="text-[#B8F34A]">where your last one ended.</span>
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#A4ABB5] sm:text-base">
               Stop rebuilding interrupted workflows. Start preserving the context behind your work.

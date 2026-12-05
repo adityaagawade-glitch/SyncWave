@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, CheckCircle2, CloudOff, Laptop, Layers, Tablet } from "lucide-react";
-import { PublicLayout } from "@/components/public/PublicLayout";
+import { HeroBackdrop, PublicLayout } from "@/components/public/PublicLayout";
 import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
 
 const CONTEXT_EXAMPLES = [
@@ -18,10 +18,12 @@ export function ProductPage() {
       description="Discover how SyncWave preserves workspace context, manages local changes and helps reconstruct unfinished workflows across devices."
     >
       {/* HERO */}
-      <section className="px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
-        <div className="mx-auto max-w-[1240px]">
+      <section className="relative overflow-hidden px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
+        <HeroBackdrop subtle />
+        <div className="relative z-10 mx-auto max-w-[1240px]">
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-[#F2F3F5] sm:text-5xl sm:leading-[1.08]">
-            A better way to continue where you left off.
+            A better way to{" "}
+            <span className="text-[#B8F34A]">continue where you left off.</span>
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#A4ABB5]">
             SyncWave brings together workspace persistence, context awareness, device synchronization

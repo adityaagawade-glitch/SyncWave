@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { PublicLayout } from "@/components/public/PublicLayout";
+import { HeroBackdrop, PublicLayout } from "@/components/public/PublicLayout";
 
 const FAQ_GROUPS = [
   {
@@ -84,10 +84,11 @@ export function FaqPage() {
       title="SyncWave FAQ — Frequently Asked Questions"
       description="Get answers about SyncWave, working context, offline recovery, cloud synchronization, device switching and workspace permissions."
     >
-      <section className="px-4 pb-12 pt-14 sm:px-6 sm:pt-20">
-        <div className="mx-auto max-w-3xl text-center">
+      <section className="relative overflow-hidden px-4 pb-12 pt-14 sm:px-6 sm:pt-20">
+        <HeroBackdrop subtle />
+        <div className="relative z-10 mx-auto max-w-3xl text-center">
           <h1 className="text-4xl font-bold tracking-tight text-[#F2F3F5] sm:text-5xl">
-            Questions? Let&apos;s pick up where we left off.
+            Questions? <span className="text-[#B8F34A]">Let&apos;s pick up where we left off.</span>
           </h1>
           <p className="mt-4 text-base text-[#A4ABB5]">
             Everything you need to understand workflow continuity and how SyncWave is designed to
