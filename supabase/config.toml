@@ -1,5 +1,5 @@
 # SyncWave Supabase local configuration
-project_id = "cpursbfaeyviqxxkaazn"
+project_id = "ibrmtsmffpsvleqmyija"
 
 [api]
 enabled = true
