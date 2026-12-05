@@ -59,8 +59,16 @@ export function AuthPage({ mode }: AuthPageProps) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0B0B0D] p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#272932] bg-[#121317] p-6 shadow-2xl space-y-5">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0B0C10] p-4">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-1/2 h-[420px] w-[720px] -translate-x-1/2 opacity-35 blur-[110px]"
+        style={{
+          background:
+            "radial-gradient(circle at 35% 40%, rgba(255, 107, 74, 0.25), transparent 55%), radial-gradient(circle at 70% 60%, rgba(45, 212, 191, 0.22), transparent 55%)",
+        }}
+      />
+      <div className="liquid-glass relative z-10 w-full max-w-md rounded-3xl p-6 space-y-5">
         <div>
           <Link to="/">
             <SyncWaveLogo size="md" />

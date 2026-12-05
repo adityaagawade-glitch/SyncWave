@@ -110,7 +110,7 @@ export function StudioPage() {
   const draftCount = Object.keys(context.drafts).length;
 
   return (
-    <div className="min-h-screen bg-[#0B0B0D] text-[#F4F3EF] pb-20">
+    <div className="min-h-screen bg-[#0B0C10] text-[#F4F3EF] pb-20">
       <ContinuityRail />
       <ResumeCard />
       <ReconstructionReport />
@@ -127,8 +127,8 @@ export function StudioPage() {
           </div>
         )}
 
-        {/* Calm Studio Toolbar */}
-        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-[#272932] bg-[#121317] p-3 xl:flex-row xl:items-center xl:justify-between">
+        {/* Calm Liquid Glass Studio Toolbar */}
+        <div className="liquid-glass-surface mb-4 flex flex-col gap-3 rounded-2xl p-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-mono-head text-sm font-semibold tracking-tight text-[#F4F3EF]">
               {doc.title}
@@ -159,7 +159,7 @@ export function StudioPage() {
             </nav>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <label className="relative flex items-center">
               <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#676973]" aria-hidden="true" />
               <input
@@ -167,8 +167,8 @@ export function StudioPage() {
                 aria-label="Search widgets"
                 value={context.navigation.search ?? ""}
                 onChange={(e) => void setSearch(e.target.value)}
-                placeholder="Filter widgets…"
-                className="h-8 w-36 rounded-md border border-[#272932] bg-[#18191F] pl-8 pr-2.5 text-base sm:text-xs text-[#F4F3EF] placeholder:text-[#676973] focus:border-[#E85D3F] focus:outline-none"
+                placeholder="Filter…"
+                className="h-8 w-28 rounded-md border border-[#272932] bg-[#18191F] pl-8 pr-2 text-base sm:text-xs text-[#F4F3EF] placeholder:text-[#676973] focus:border-[#E85D3F] focus:outline-none"
               />
             </label>
 

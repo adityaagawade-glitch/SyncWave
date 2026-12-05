@@ -70,7 +70,7 @@ export function DashboardHomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0B0D] text-[#F4F3EF]">
+    <div className="min-h-screen bg-[#0B0C10] text-[#F4F3EF]">
       <ContinuityRail />
       <ResumeCard />
       <ReconstructionReport />
@@ -233,7 +233,7 @@ export function DashboardHomePage() {
         )}
 
         {/* Primary Active Workspace Card */}
-        <article className="rounded-xl border border-[#393C48] bg-[#121317] p-6">
+        <article className="liquid-glass rounded-2xl p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
