@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthPage } from "@/app/routes/AuthPage";
+import { ConflictsPage } from "@/app/routes/ConflictsPage";
 import { DashboardHomePage } from "@/app/routes/DashboardHomePage";
 import { DevicesAndSettingsPage } from "@/app/routes/DevicesAndSettingsPage";
 import { LandingPage } from "@/app/routes/LandingPage";
@@ -20,10 +21,16 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<AuthPage mode="sign-in" />} />
+        <Route path="/signup" element={<AuthPage mode="sign-up" />} />
         <Route path="/auth/sign-in" element={<AuthPage mode="sign-in" />} />
         <Route path="/auth/sign-up" element={<AuthPage mode="sign-up" />} />
         <Route path="/app" element={<DashboardHomePage />} />
+        <Route path="/app/w/:workspaceId" element={<StudioPage />} />
         <Route path="/app/workspaces/:workspaceId" element={<StudioPage />} />
+        <Route path="/app/w/:workspaceId/conflicts" element={<ConflictsPage />} />
+        <Route path="/app/workspaces/:workspaceId/conflicts" element={<ConflictsPage />} />
+        <Route path="/app/w/:workspaceId/recovery" element={<RecoveryPage />} />
         <Route path="/app/recovery/:workspaceId" element={<RecoveryPage />} />
         <Route path="/app/history/:workspaceId" element={<RecoveryPage />} />
         <Route path="/app/devices" element={<DevicesAndSettingsPage />} />

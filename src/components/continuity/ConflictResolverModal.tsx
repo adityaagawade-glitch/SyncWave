@@ -33,15 +33,15 @@ export function ConflictResolverModal() {
       aria-label="Resolve Document Revision Conflict"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="flex max-h-[88vh] w-full max-w-3xl flex-col rounded-xl border border-red-500/40 bg-[#0F172A] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#2A3752] px-5 py-4">
+      <div className="flex max-h-[88vh] w-full max-w-3xl flex-col rounded-xl border border-[#E5484D]/45 bg-[#121317] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#272932] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <AlertTriangle className="h-5 w-5 text-red-400" aria-hidden="true" />
+            <AlertTriangle className="h-5 w-5 text-[#E5484D]" aria-hidden="true" />
             <div>
-              <h2 className="font-mono-head text-base font-semibold text-white">
+              <h2 className="font-mono-head text-base font-semibold text-[#F4F3EF]">
                 Revision Conflict Detected
               </h2>
-              <p className="text-xs text-[#94A3B8] tabular-nums">
+              <p className="text-xs text-[#9B9DA6] tabular-nums">
                 Your edit expected rev #{active.baseRevision}, but cloud is at rev #{active.remoteRevision}.
               </p>
             </div>
@@ -50,28 +50,28 @@ export function ConflictResolverModal() {
 
         <ScrollFadeList className="flex-1 space-y-4 p-5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-blue-500/30 bg-[#161F33] p-3">
-              <div className="text-xs font-semibold text-blue-300">Your Local Version</div>
-              <div className="mt-1 text-xs text-[#94A3B8]">
-                Title: <strong className="text-white">{active.local.title}</strong> ·{" "}
+            <div className="rounded-lg border border-[#393C48] bg-[#18191F] p-3">
+              <div className="text-xs font-semibold text-[#F4F3EF]">Your Local Version</div>
+              <div className="mt-1 text-xs text-[#9B9DA6]">
+                Title: <strong className="text-[#F4F3EF]">{active.local.title}</strong> ·{" "}
                 {active.local.widgets.length} widgets
               </div>
             </div>
-            <div className="rounded-lg border border-amber-500/30 bg-[#161F33] p-3">
-              <div className="text-xs font-semibold text-amber-300">Cloud Version (Rev #{active.remoteRevision})</div>
-              <div className="mt-1 text-xs text-[#94A3B8]">
-                Title: <strong className="text-white">{active.remote.title}</strong> ·{" "}
+            <div className="rounded-lg border border-[#E59A2B]/40 bg-[#18191F] p-3">
+              <div className="text-xs font-semibold text-[#F5C065]">Cloud Version (Rev #{active.remoteRevision})</div>
+              <div className="mt-1 text-xs text-[#9B9DA6]">
+                Title: <strong className="text-[#F4F3EF]">{active.remote.title}</strong> ·{" "}
                 {active.remote.widgets.length} widgets
               </div>
             </div>
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#9B9DA6]">
               Detected Conflict Paths ({active.conflicts.length})
             </h3>
             {active.conflicts.length === 0 ? (
-              <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+              <p className="rounded-lg border border-[#30A46C]/40 bg-[#30A46C]/10 p-3 text-xs text-[#6CD4A0]">
                 Non-overlapping changes can be cleanly auto-merged without losing any edits.
               </p>
             ) : (
@@ -79,24 +79,24 @@ export function ConflictResolverModal() {
                 {active.conflicts.map((c) => (
                   <li
                     key={c.path}
-                    className="rounded-lg border border-[#2A3752] bg-[#161F33] p-3 text-xs"
+                    className="rounded-lg border border-[#272932] bg-[#18191F] p-3 text-xs"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-medium text-white">{c.message}</span>
-                      <code className="text-[11px] text-red-300">{c.kind}</code>
+                      <span className="font-medium text-[#F4F3EF]">{c.message}</span>
+                      <code className="font-code text-[11px] text-[#F58A8E]">{c.kind}</code>
                     </div>
-                    <div className="mt-2 grid grid-cols-1 gap-2 text-[11px] text-[#94A3B8] sm:grid-cols-3">
-                      <div className="rounded bg-[#0B1120] p-2">
-                        <span className="block text-[#64748B]">Base</span>
-                        <code className="break-all">{JSON.stringify(c.baseValue)}</code>
+                    <div className="mt-2 grid grid-cols-1 gap-2 text-[11px] text-[#9B9DA6] sm:grid-cols-3">
+                      <div className="rounded bg-[#0B0B0D] p-2">
+                        <span className="block text-[#676973]">Base</span>
+                        <code className="font-code break-all">{JSON.stringify(c.baseValue)}</code>
                       </div>
-                      <div className="rounded bg-[#0B1120] p-2">
-                        <span className="block text-blue-400">Local</span>
-                        <code className="break-all">{JSON.stringify(c.localValue)}</code>
+                      <div className="rounded bg-[#0B0B0D] p-2">
+                        <span className="block text-[#F4F3EF]">Local</span>
+                        <code className="font-code break-all">{JSON.stringify(c.localValue)}</code>
                       </div>
-                      <div className="rounded bg-[#0B1120] p-2">
-                        <span className="block text-amber-400">Cloud</span>
-                        <code className="break-all">{JSON.stringify(c.remoteValue)}</code>
+                      <div className="rounded bg-[#0B0B0D] p-2">
+                        <span className="block text-[#F5C065]">Cloud</span>
+                        <code className="font-code break-all">{JSON.stringify(c.remoteValue)}</code>
                       </div>
                     </div>
                   </li>
@@ -106,7 +106,7 @@ export function ConflictResolverModal() {
           </div>
         </ScrollFadeList>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#2A3752] px-5 py-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#272932] px-5 py-3">
           <TactileButton
             size="sm"
             variant="secondary"

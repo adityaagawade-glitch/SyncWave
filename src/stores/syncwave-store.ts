@@ -82,6 +82,12 @@ export interface UndoActionItem {
   prevDraft?: WorkspaceContext["drafts"][string];
 }
 
+export interface UndoHistoryEntry {
+  summary: string;
+  beforeDoc: WorkspaceDocument;
+  afterDoc: WorkspaceDocument;
+}
+
 export interface SyncWaveState {
   deviceId: string;
   deviceName: string;
@@ -116,10 +122,14 @@ export interface SyncWaveState {
   showContextInspector: boolean;
   loadingWorkspace: boolean;
   lastUndoNotice: UndoActionItem | null;
+  undoStack: UndoHistoryEntry[];
+  redoStack: UndoHistoryEntry[];
 
   // Actions
   clearUndoNotice: () => void;
   triggerUndoNotice: () => Promise<void>;
+  undoDocument: () => Promise<void>;
+  redoDocument: () => Promise<void>;
   switchMemberRole: (newRole: WorkspaceRole) => Promise<{ error?: string }>;
   initAuth: () => () => void;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
@@ -220,8 +230,84 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
   showContextInspector: false,
   loadingWorkspace: false,
   lastUndoNotice: null,
+  undoStack: [],
+  redoStack: [],
 
   clearUndoNotice: () => set({ lastUndoNotice: null }),
+
+  undoDocument: async () => {
+    const { undoStack, workspaceId, localRevision, serverRevision, deviceId, role, document } = get();
+    if (role === "viewer" || undoStack.length === 0) return;
+    const entry = undoStack[undoStack.length - 1];
+    const expectedRev = serverRevision > 0 ? serverRevision : localRevision;
+    const summary = `Undo: ${entry.summary}`;
+    const op = await enqueueOrCoalesceOutbox(db, {
+      workspaceId,
+      expectedRevision: expectedRev,
+      baseState: document,
+      desiredState: entry.beforeDoc,
+      changeSummary: summary,
+      deviceId,
+    });
+    const { latencyMs } = await saveDocumentCommitTransaction(db, {
+      workspaceId,
+      document: entry.beforeDoc,
+      localRevision: localRevision + 1,
+      serverRevision,
+      checkpointReason: op.changeSummary,
+      deviceId,
+    });
+    const outbox = await db.outbox.where("workspaceId").equals(workspaceId).sortBy("logicalOrder");
+    const snapshots = await db.snapshots.where("workspaceId").equals(workspaceId).reverse().sortBy("createdAt");
+    set({
+      document: entry.beforeDoc,
+      localRevision: localRevision + 1,
+      outbox,
+      snapshots,
+      lastWriteLatencyMs: latencyMs,
+      undoStack: undoStack.slice(0, -1),
+      redoStack: [...get().redoStack, entry].slice(-15),
+      syncState: get().simulatedOffline ? "offline" : "pending",
+    });
+    void get().drainSyncQueues();
+  },
+
+  redoDocument: async () => {
+    const { redoStack, workspaceId, localRevision, serverRevision, deviceId, role, document } = get();
+    if (role === "viewer" || redoStack.length === 0) return;
+    const entry = redoStack[redoStack.length - 1];
+    const expectedRev = serverRevision > 0 ? serverRevision : localRevision;
+    const summary = `Redo: ${entry.summary}`;
+    const op = await enqueueOrCoalesceOutbox(db, {
+      workspaceId,
+      expectedRevision: expectedRev,
+      baseState: document,
+      desiredState: entry.afterDoc,
+      changeSummary: summary,
+      deviceId,
+    });
+    const { latencyMs } = await saveDocumentCommitTransaction(db, {
+      workspaceId,
+      document: entry.afterDoc,
+      localRevision: localRevision + 1,
+      serverRevision,
+      checkpointReason: op.changeSummary,
+      deviceId,
+    });
+    const outbox = await db.outbox.where("workspaceId").equals(workspaceId).sortBy("logicalOrder");
+    const snapshots = await db.snapshots.where("workspaceId").equals(workspaceId).reverse().sortBy("createdAt");
+    set({
+      document: entry.afterDoc,
+      localRevision: localRevision + 1,
+      outbox,
+      snapshots,
+      lastWriteLatencyMs: latencyMs,
+      undoStack: [...get().undoStack, entry].slice(-15),
+      redoStack: redoStack.slice(0, -1),
+      syncState: get().simulatedOffline ? "offline" : "pending",
+    });
+    void get().drainSyncQueues();
+  },
 
   triggerUndoNotice: async () => {
     const notice = get().lastUndoNotice;
@@ -1065,6 +1151,8 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       outbox,
       snapshots,
       lastWriteLatencyMs: latencyMs,
+      undoStack: [...get().undoStack, { summary: op.changeSummary, beforeDoc: document, afterDoc: nextDoc }].slice(-15),
+      redoStack: [],
       syncState: get().simulatedOffline ? "offline" : "pending",
     });
 
@@ -1126,6 +1214,8 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       outbox,
       snapshots,
       lastWriteLatencyMs: latencyMs,
+      undoStack: [...get().undoStack, { summary: op.changeSummary, beforeDoc: document, afterDoc: nextDoc }].slice(-15),
+      redoStack: [],
       syncState: get().simulatedOffline ? "offline" : "pending",
     });
     await get().selectWidget(newWidget.id);
@@ -1170,6 +1260,8 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       outbox,
       snapshots,
       lastWriteLatencyMs: latencyMs,
+      undoStack: [...get().undoStack, { summary: op.changeSummary, beforeDoc: document, afterDoc: nextDoc }].slice(-15),
+      redoStack: [],
       syncState: get().simulatedOffline ? "offline" : "pending",
     });
     void get().drainSyncQueues();
@@ -1217,6 +1309,8 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       outbox,
       snapshots,
       lastWriteLatencyMs: latencyMs,
+      undoStack: [...get().undoStack, { summary: op.changeSummary, beforeDoc: document, afterDoc: nextDoc }].slice(-15),
+      redoStack: [],
       syncState: get().simulatedOffline ? "offline" : "pending",
     });
     void get().drainSyncQueues();
@@ -1256,6 +1350,8 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       outbox,
       snapshots,
       lastWriteLatencyMs: latencyMs,
+      undoStack: [...get().undoStack, { summary: op.changeSummary, beforeDoc: document, afterDoc: nextDoc }].slice(-15),
+      redoStack: [],
       syncState: get().simulatedOffline ? "offline" : "pending",
       lastUndoNotice: {
         id: crypto.randomUUID(),
