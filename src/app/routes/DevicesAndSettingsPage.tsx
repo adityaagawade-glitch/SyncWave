@@ -99,6 +99,9 @@ export function DevicesAndSettingsPage() {
                 : "Best-effort (user/browser eviction still possible)"}
             </strong>
           </p>
+          <p className="text-xs text-[#9B9DA6]">
+            Retention limit: <strong className="text-[#F4F3EF]">30 checkpoints per workspace</strong> (oldest checkpoints automatically pruned while queued outbox commits remain locked).
+          </p>
         </section>
 
         {/* Server-Enforced Permissions Simulation */}
@@ -172,7 +175,7 @@ export function DevicesAndSettingsPage() {
             Session &amp; Logout Safety
           </h2>
           <p className="text-xs text-[#9B9DA6]">
-            Signed in as: <strong className="text-[#F4F3EF]">{user?.email ?? "Local demo user"}</strong>
+            Signed in as: <strong className="text-[#F4F3EF]">{user?.email ?? "Unauthenticated (Local Storage Mode)"}</strong>
           </p>
 
           {hasUnsynced && (

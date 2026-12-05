@@ -22,6 +22,7 @@ import { CrossDeviceHandoffModal } from "@/components/continuity/CrossDeviceHand
 import { ChordTabs } from "@/components/ui/ChordTabs";
 import { DynamicButton } from "@/components/ui/DynamicButton";
 import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
+import { SyncWaveLogo } from "@/components/ui/SyncWaveLogo";
 import { TactileButton } from "@/components/ui/TactileButton";
 import { isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useSyncWaveStore } from "@/stores/syncwave-store";
@@ -31,6 +32,7 @@ export function ContinuityRail() {
   const {
     workspaceId,
     deviceName,
+    user,
     localRevision,
     serverRevision,
     role,
@@ -39,6 +41,8 @@ export function ContinuityRail() {
     browserOnline,
     realtimeStatus,
     lastWriteLatencyMs,
+    lastReachabilityOk,
+    lastSyncError,
     outbox,
     contextSync,
     conflicts,
@@ -107,7 +111,7 @@ export function ContinuityRail() {
         </DynamicButton>
       );
     }
-    if (!isSupabaseConfigured) {
+    if (!isSupabaseConfigured || !user) {
       return (
         <DynamicButton
           size="sm"
@@ -119,7 +123,7 @@ export function ContinuityRail() {
             setTelemetryOpen((v) => !v);
           }}
         >
-          Local-first
+          {user ? "Local-first" : "Local only"}
         </DynamicButton>
       );
     }
@@ -172,16 +176,16 @@ export function ContinuityRail() {
     <>
       <header
         ref={containerRef}
-        className="sticky top-0 z-30 border-b border-[#272932] bg-[#0B0B0D]/90 backdrop-blur-md"
+        className="sticky top-0 z-40 border-b border-[#272932] bg-[#0B0B0D]/90 backdrop-blur-md"
       >
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-2.5">
           {/* Left: Quiet identity & live sync indicator */}
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/app"
-              className="font-mono-head text-sm font-semibold tracking-tight text-[#F4F3EF] hover:text-white transition-colors"
+              className="hover:opacity-90 transition-opacity"
             >
-              SyncWave
+              <SyncWaveLogo size="sm" />
             </Link>
 
             <span className="hidden sm:inline text-[#272932]">/</span>
@@ -213,6 +217,20 @@ export function ContinuityRail() {
                     </div>
 
                     <dl className="divide-y divide-[#272932] text-xs tabular-nums">
+                      <div className="flex justify-between py-1.5 gap-2">
+                        <dt className="text-[#9B9DA6]">Account</dt>
+                        <dd className="truncate font-medium text-[#F4F3EF]">
+                          {user?.email ?? (
+                            <Link
+                              to="/login"
+                              onClick={() => setTelemetryOpen(false)}
+                              className="text-[#E85D3F] underline"
+                            >
+                              Sign in for cloud sync
+                            </Link>
+                          )}
+                        </dd>
+                      </div>
                       <div className="flex justify-between py-1.5">
                         <dt className="text-[#9B9DA6]">Document revision</dt>
                         <dd className="font-code text-[#F4F3EF]">
@@ -239,8 +257,10 @@ export function ContinuityRail() {
                       )}
                       {isSupabaseConfigured && (
                         <div className="flex justify-between py-1.5">
-                          <dt className="text-[#9B9DA6]">Realtime channel</dt>
-                          <dd className="font-code text-[#F4F3EF]">{realtimeStatus}</dd>
+                          <dt className="text-[#9B9DA6]">Reachability &amp; RT</dt>
+                          <dd className="font-code text-[#F4F3EF]">
+                            {lastReachabilityOk === false ? "unreachable" : realtimeStatus}
+                          </dd>
                         </div>
                       )}
                       <div className="flex justify-between py-1.5">
@@ -250,6 +270,11 @@ export function ContinuityRail() {
                         </dd>
                       </div>
                     </dl>
+                    {lastSyncError && (
+                      <p className="mt-2 rounded bg-[#E5484D]/10 px-2.5 py-1.5 text-[11px] text-[#F58A8E]">
+                        {lastSyncError}
+                      </p>
+                    )}
 
                     <div className="mt-3 flex flex-wrap gap-2 border-t border-[#272932] pt-3">
                       {conflicts.length > 0 && (
@@ -311,7 +336,7 @@ export function ContinuityRail() {
               aria-expanded={demoDrawerOpen}
             >
               <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Demo Tools</span>
+              <span className="hidden sm:inline">Controls</span>
               <ChevronDown className="h-3 w-3 opacity-70" aria-hidden="true" />
             </TactileButton>
 
@@ -326,9 +351,9 @@ export function ContinuityRail() {
                 >
                   <div className="flex items-center justify-between border-b border-[#272932] pb-2">
                     <span className="font-mono-head text-xs font-semibold text-[#F4F3EF]">
-                      Demo Controls
+                      Network &amp; Diagnostics
                     </span>
-                    <span className="text-[11px] text-[#676973]">Live transport &amp; DB</span>
+                    <span className="text-[11px] text-[#676973]">Runtime &amp; RBAC</span>
                   </div>
 
                   <div className="grid grid-cols-1 gap-2">
@@ -408,7 +433,7 @@ export function ContinuityRail() {
 
                   <div className="border-t border-[#272932] pt-2.5">
                     <HoldToConfirmButton
-                      label="Hold to Reset Demo Data"
+                      label="Hold to Reset Workspace"
                       onConfirm={() => {
                         void resetDemoData();
                         setDemoDrawerOpen(false);

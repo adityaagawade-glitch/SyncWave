@@ -38,12 +38,16 @@ export function RecoveryPage() {
     document: currentDoc,
     snapshots,
     role,
+    user,
+    simulatedOffline,
     loadWorkspace,
     restoreRevision,
   } = useSyncWaveStore();
 
   const [cloudRevs, setCloudRevs] = useState<CloudRevisionRow[]>([]);
   const [activity, setActivity] = useState<CloudActivityRow[]>([]);
+  const [confirmKey, setConfirmKey] = useState<string | null>(null);
+  const [restoredBanner, setRestoredBanner] = useState<string | null>(null);
   const [previewDoc, setPreviewDoc] = useState<{
     label: string;
     doc: WorkspaceDocument;
@@ -52,13 +56,15 @@ export function RecoveryPage() {
 
   useEffect(() => {
     void loadWorkspace(targetId);
-    void fetchCloudRevisions(targetId).then((rows) =>
-      setCloudRevs(rows as CloudRevisionRow[])
-    );
-    void fetchCloudActivity(targetId).then((rows) =>
-      setActivity(rows as CloudActivityRow[])
-    );
-  }, [loadWorkspace, targetId]);
+    if (user && !simulatedOffline) {
+      void fetchCloudRevisions(targetId).then((rows) =>
+        setCloudRevs(rows as CloudRevisionRow[])
+      );
+      void fetchCloudActivity(targetId).then((rows) =>
+        setActivity(rows as CloudActivityRow[])
+      );
+    }
+  }, [loadWorkspace, simulatedOffline, targetId, user]);
 
   const handleExport = async () => {
     const json = await exportLocalWorkspaceBundle(db, targetId);
@@ -71,14 +77,14 @@ export function RecoveryPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleRestore = async (doc: WorkspaceDocument, rev: number) => {
-    if (
-      window.confirm(
-        `Restore revision #${rev} as a new revision? Historical revisions remain preserved.`
-      )
-    ) {
-      await restoreRevision(doc, rev);
+  const handleRestore = async (key: string, doc: WorkspaceDocument, rev: number) => {
+    if (confirmKey !== key) {
+      setConfirmKey(key);
+      return;
     }
+    setConfirmKey(null);
+    await restoreRevision(doc, rev);
+    setRestoredBanner(`Restored revision #${rev} as a new local revision.`);
   };
 
   return (
@@ -109,6 +115,12 @@ export function RecoveryPage() {
             Export Local Bundle (JSON)
           </TactileButton>
         </div>
+
+        {restoredBanner && (
+          <div className="rounded-lg border border-[#30A46C]/40 bg-[#30A46C]/15 px-4 py-2.5 text-xs text-[#6CD4A0]">
+            {restoredBanner}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Local Checkpoints */}
@@ -161,11 +173,11 @@ export function RecoveryPage() {
                     {role !== "viewer" && (
                       <TactileButton
                         size="sm"
-                        variant="secondary"
-                        onClick={() => void handleRestore(snap.document, snap.revision)}
+                        variant={confirmKey === snap.id ? "primary" : "secondary"}
+                        onClick={() => void handleRestore(snap.id, snap.document, snap.revision)}
                       >
                         <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                        Restore
+                        {confirmKey === snap.id ? "Confirm Restore" : "Restore"}
                       </TactileButton>
                     )}
                   </div>
@@ -217,10 +229,10 @@ export function RecoveryPage() {
                       {role !== "viewer" && (
                         <TactileButton
                           size="sm"
-                          variant="secondary"
-                          onClick={() => void handleRestore(rev.state, rev.revision)}
+                          variant={confirmKey === rev.id ? "primary" : "secondary"}
+                          onClick={() => void handleRestore(rev.id, rev.state, rev.revision)}
                         >
-                          Restore
+                          {confirmKey === rev.id ? "Confirm Restore" : "Restore"}
                         </TactileButton>
                       )}
                     </div>
@@ -231,43 +243,78 @@ export function RecoveryPage() {
           </section>
         </div>
 
-        {/* Comparison Preview */}
-        {previewDoc && (
-          <section className="rounded-xl border border-[#E85D3F]/45 bg-[#121317] p-4">
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="font-mono-head text-sm font-semibold text-[#F4F3EF]">
-                Compare: {previewDoc.label} vs Current ({currentDoc.title})
-              </h3>
-              <TactileButton size="sm" variant="ghost" onClick={() => setPreviewDoc(null)}>
-                Close
-              </TactileButton>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-              <div className="rounded-lg bg-[#18191F] p-3">
-                <span className="block font-semibold text-[#E85D3F]">{previewDoc.label}</span>
-                <p className="mt-1 text-[#9B9DA6]">
-                  Title: {previewDoc.doc.title} · Widgets: {previewDoc.doc.widgets.length}
-                </p>
-                <ul className="mt-2 list-disc pl-4 text-[#D8D7D1]">
-                  {previewDoc.doc.widgets.map((w) => (
-                    <li key={w.id}>{w.title} ({w.type})</li>
-                  ))}
-                </ul>
+        {/* Comparison Preview with Widget-by-Widget Diff */}
+        {previewDoc && (() => {
+          const snapMap = new Map(previewDoc.doc.widgets.map((w) => [w.id, w]));
+          const currMap = new Map(currentDoc.widgets.map((w) => [w.id, w]));
+          const allIds = Array.from(new Set([...snapMap.keys(), ...currMap.keys()]));
+          return (
+            <section className="rounded-xl border border-[#E85D3F]/45 bg-[#121317] p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-mono-head text-sm font-semibold text-[#F4F3EF]">
+                  Compare: {previewDoc.label} vs Current ({currentDoc.title})
+                </h3>
+                <TactileButton size="sm" variant="ghost" onClick={() => setPreviewDoc(null)}>
+                  Close
+                </TactileButton>
               </div>
-              <div className="rounded-lg bg-[#18191F] p-3">
-                <span className="block font-semibold text-[#6CD4A0]">Current Workspace</span>
-                <p className="mt-1 text-[#9B9DA6]">
-                  Title: {currentDoc.title} · Widgets: {currentDoc.widgets.length}
-                </p>
-                <ul className="mt-2 list-disc pl-4 text-[#D8D7D1]">
-                  {currentDoc.widgets.map((w) => (
-                    <li key={w.id}>{w.title} ({w.type})</li>
-                  ))}
-                </ul>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#272932] text-[#9B9DA6]">
+                      <th className="py-1.5 pr-3">Widget ID</th>
+                      <th className="py-1.5 pr-3">{previewDoc.label}</th>
+                      <th className="py-1.5 pr-3">Current</th>
+                      <th className="py-1.5">Diff Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#1E2028]">
+                    {allIds.map((id) => {
+                      const prevW = snapMap.get(id);
+                      const nextW = currMap.get(id);
+                      const status =
+                        !prevW
+                          ? "added in current"
+                          : !nextW
+                          ? "removed in current"
+                          : JSON.stringify(prevW) === JSON.stringify(nextW)
+                          ? "unchanged"
+                          : "modified";
+                      return (
+                        <tr key={id}>
+                          <td className="py-1.5 pr-3 font-code text-[11px] text-[#676973]">
+                            …{id.slice(-4)}
+                          </td>
+                          <td className="py-1.5 pr-3 text-[#F4F3EF]">
+                            {prevW ? `${prevW.title} (${prevW.type})` : "—"}
+                          </td>
+                          <td className="py-1.5 pr-3 text-[#F4F3EF]">
+                            {nextW ? `${nextW.title} (${nextW.type})` : "—"}
+                          </td>
+                          <td className="py-1.5">
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                                status === "unchanged"
+                                  ? "bg-[#20222A] text-[#9B9DA6]"
+                                  : status === "modified"
+                                  ? "bg-[#E59A2B]/15 text-[#F5C065]"
+                                  : status === "added in current"
+                                  ? "bg-[#30A46C]/15 text-[#6CD4A0]"
+                                  : "bg-[#E5484D]/15 text-[#F58A8E]"
+                              }`}
+                            >
+                              {status}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-            </div>
-          </section>
-        )}
+            </section>
+          );
+        })()}
 
         {/* Cloud Activity Timeline */}
         {activity.length > 0 && (

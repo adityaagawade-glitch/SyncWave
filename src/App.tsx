@@ -5,6 +5,7 @@ import { ConflictsPage } from "@/app/routes/ConflictsPage";
 import { DashboardHomePage } from "@/app/routes/DashboardHomePage";
 import { DevicesAndSettingsPage } from "@/app/routes/DevicesAndSettingsPage";
 import { LandingPage } from "@/app/routes/LandingPage";
+import { PublishedViewPage } from "@/app/routes/PublishedViewPage";
 import { RecoveryPage } from "@/app/routes/RecoveryPage";
 import { StudioPage } from "@/app/routes/StudioPage";
 import { useSyncWaveStore } from "@/stores/syncwave-store";
@@ -35,6 +36,7 @@ export function App() {
         <Route path="/app/history/:workspaceId" element={<RecoveryPage />} />
         <Route path="/app/devices" element={<DevicesAndSettingsPage />} />
         <Route path="/app/settings" element={<DevicesAndSettingsPage />} />
+        <Route path="/view/:workspaceId" element={<PublishedViewPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

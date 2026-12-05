@@ -123,7 +123,9 @@ export function InspectorPanel() {
               {widget.type !== "note" ? (
                 <>
                   <label className="block text-xs">
-                    <span className="mb-1 block text-[#9B9DA6]">Dataset</span>
+                    <span className="mb-1 block text-[#9B9DA6]">
+                      Dataset {draft?.datasetId !== undefined && <em className="text-[#F5C065]">(draft)</em>}
+                    </span>
                     <select
                       disabled={readOnly}
                       value={draft?.datasetId ?? widget.datasetId ?? "q4_sales"}
@@ -141,7 +143,9 @@ export function InspectorPanel() {
                   </label>
 
                   <label className="block text-xs">
-                    <span className="mb-1 block text-[#9B9DA6]">Metric</span>
+                    <span className="mb-1 block text-[#9B9DA6]">
+                      Metric {draft?.metric !== undefined && <em className="text-[#F5C065]">(draft)</em>}
+                    </span>
                     <select
                       disabled={readOnly}
                       value={draft?.metric ?? widget.metric ?? "revenue"}
@@ -158,7 +162,9 @@ export function InspectorPanel() {
                   </label>
 
                   <label className="block text-xs">
-                    <span className="mb-1 block text-[#9B9DA6]">Grouping</span>
+                    <span className="mb-1 block text-[#9B9DA6]">
+                      Grouping {draft?.groupBy !== undefined && <em className="text-[#F5C065]">(draft)</em>}
+                    </span>
                     <select
                       disabled={readOnly}
                       value={draft?.groupBy ?? widget.groupBy ?? "region"}
@@ -175,7 +181,9 @@ export function InspectorPanel() {
                 </>
               ) : (
                 <label className="block text-xs">
-                  <span className="mb-1 block text-[#9B9DA6]">Note text</span>
+                  <span className="mb-1 block text-[#9B9DA6]">
+                    Note text {draft?.noteText !== undefined && <em className="text-[#F5C065]">(draft)</em>}
+                  </span>
                   <textarea
                     rows={4}
                     disabled={readOnly}
@@ -238,7 +246,9 @@ export function InspectorPanel() {
           {context.selection.inspectorTab === "style" && (
             <div className="space-y-2.5 text-xs">
               <label className="block">
-                <span className="mb-1 block text-[#9B9DA6]">Widget type</span>
+                <span className="mb-1 block text-[#9B9DA6]">
+                  Widget type {draft?.type !== undefined && <em className="text-[#F5C065]">(draft)</em>}
+                </span>
                 <select
                   disabled={readOnly}
                   value={draft?.type ?? widget.type}
@@ -256,7 +266,9 @@ export function InspectorPanel() {
               </label>
 
               <label className="block">
-                <span className="mb-1 block text-[#9B9DA6]">Accent color</span>
+                <span className="mb-1 block text-[#9B9DA6]">
+                  Accent color {draft?.accentColor !== undefined && <em className="text-[#F5C065]">(draft)</em>}
+                </span>
                 <div className="flex gap-2">
                   {["#F4F3EF", "#E85D3F", "#30A46C", "#E59A2B"].map((color) => (
                     <button
@@ -296,6 +308,22 @@ export function InspectorPanel() {
           placeholder="(revenue - target) / target * 100"
           className="w-full rounded-md border border-[#272932] bg-[#18191F] px-2.5 py-1.5 font-code text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
         />
+        <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px]">
+          {[
+            { label: "Variance %", expr: "(revenue - target) / target * 100" },
+            { label: "Delta $", expr: "revenue - target" },
+            { label: "Invalid Check", expr: "unknown_metric * 2" },
+          ].map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => void updateFormulaScratchpad(preset.expr, formulaInputs)}
+              className="rounded border border-[#272932] bg-[#18191F] px-2 py-0.5 text-[#9B9DA6] hover:border-[#393C48] hover:text-[#F4F3EF] cursor-pointer"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
         <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
           <label>
             <span className="text-[#676973]">revenue</span>

@@ -1,6 +1,18 @@
-import { ChevronDown, Lock, Plus, Redo2, Search, SlidersHorizontal, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  Hand,
+  Lock,
+  Plus,
+  Redo2,
+  Search,
+  SlidersHorizontal,
+  Undo2,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { ConflictResolverModal } from "@/components/continuity/ConflictResolverModal";
 import { ContextInspector } from "@/components/continuity/ContextInspector";
@@ -47,14 +59,21 @@ export function StudioPage() {
     setFilters,
     setSearch,
     setViewportZoom,
+    setViewportPan,
+    resetViewport,
     addWidget,
     moveResizeWidget,
+    reorderWidget,
     duplicateWidget,
     deleteWidget,
+    commitDraftsToDocument,
   } = useSyncWaveStore();
 
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [panMode, setPanMode] = useState(false);
+  const [panDelta, setPanDelta] = useState<{ x: number; y: number } | null>(null);
+  const panOrigin = useRef<{ ptrX: number; ptrY: number; startX: number; startY: number } | null>(null);
 
   useEffect(() => {
     void loadWorkspace(targetId);
@@ -62,15 +81,14 @@ export function StudioPage() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
-        const tag = (e.target as HTMLElement | null)?.tagName;
-        if (tag === "INPUT" || tag === "TEXTAREA") return;
         e.preventDefault();
-        if (e.shiftKey) {
-          void redoDocument();
-        } else {
-          void undoDocument();
-        }
+        if (e.shiftKey) void redoDocument();
+        else void undoDocument();
+      } else if (e.key.toLowerCase() === "h" && !e.ctrlKey && !e.metaKey) {
+        setPanMode((v) => !v);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -79,9 +97,17 @@ export function StudioPage() {
 
   const readOnly = role === "viewer";
   const searchTerm = (context.navigation.search ?? "").trim().toLowerCase();
-  const visibleWidgets = doc.widgets.filter((w) =>
-    searchTerm ? w.title.toLowerCase().includes(searchTerm) : true
-  );
+  const datasetFilter = context.navigation.filters.dataset ?? "all";
+  const visibleWidgets = doc.widgets.filter((w) => {
+    const matchSearch = searchTerm ? w.title.toLowerCase().includes(searchTerm) : true;
+    const matchDataset =
+      datasetFilter === "all" ? true : (w.datasetId ?? "note") === datasetFilter;
+    return matchSearch && matchDataset;
+  });
+
+  const panX = panDelta ? panDelta.x : context.viewport.centerX ?? 0;
+  const panY = panDelta ? panDelta.y : context.viewport.centerY ?? 0;
+  const draftCount = Object.keys(context.drafts).length;
 
   return (
     <div className="min-h-screen bg-[#0B0B0D] text-[#F4F3EF] pb-20">
@@ -102,7 +128,7 @@ export function StudioPage() {
         )}
 
         {/* Calm Studio Toolbar */}
-        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-[#272932] bg-[#121317] p-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-[#272932] bg-[#121317] p-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-mono-head text-sm font-semibold tracking-tight text-[#F4F3EF]">
               {doc.title}
@@ -146,33 +172,73 @@ export function StudioPage() {
               />
             </label>
 
-            <select
-              aria-label="Region filter"
-              value={context.navigation.filters.region ?? "All"}
-              onChange={(e) =>
-                void setFilters({ ...context.navigation.filters, region: e.target.value })
-              }
-              className="h-8 rounded-md border border-[#272932] bg-[#18191F] px-2.5 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
-            >
-              <option value="All">All Regions</option>
-              <option value="North America">North America</option>
-              <option value="Europe">Europe</option>
-              <option value="APAC">APAC</option>
-              <option value="LATAM">LATAM</option>
-            </select>
+            <div className="relative shrink-0">
+              <select
+                aria-label="Region filter"
+                value={context.navigation.filters.region ?? "All"}
+                onChange={(e) =>
+                  void setFilters({ ...context.navigation.filters, region: e.target.value })
+                }
+                className="h-8 appearance-none whitespace-nowrap rounded-md border border-[#272932] bg-[#18191F] pl-2.5 pr-7 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none cursor-pointer"
+              >
+                <option value="All">All Regions</option>
+                <option value="North America">North America</option>
+                <option value="Europe">Europe</option>
+                <option value="APAC">APAC</option>
+                <option value="LATAM">LATAM</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-2.5 h-3 w-3 text-[#676973]" aria-hidden="true" />
+            </div>
 
-            <select
-              aria-label="Date range filter"
-              value={context.navigation.filters.dateRange ?? "Q4 Full"}
-              onChange={(e) =>
-                void setFilters({ ...context.navigation.filters, dateRange: e.target.value })
-              }
-              className="hidden sm:inline-block h-8 shrink-0 whitespace-nowrap rounded-md border border-[#272932] bg-[#18191F] px-2.5 text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
-            >
-              <option value="Q4 Full">Q4 Full</option>
-              <option value="Oct–Nov">Oct–Nov</option>
-              <option value="Dec Only">Dec Only</option>
-            </select>
+            <div className="relative hidden shrink-0 sm:block">
+              <select
+                aria-label="Date range filter"
+                value={context.navigation.filters.dateRange ?? "Q4 Full"}
+                onChange={(e) =>
+                  void setFilters({ ...context.navigation.filters, dateRange: e.target.value })
+                }
+                className="h-8 appearance-none whitespace-nowrap rounded-md border border-[#272932] bg-[#18191F] pl-2.5 pr-7 text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none cursor-pointer"
+              >
+                <option value="Q4 Full">Q4 Full</option>
+                <option value="Oct–Nov">Oct–Nov</option>
+                <option value="Dec Only">Dec Only</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-2.5 h-3 w-3 text-[#676973]" aria-hidden="true" />
+            </div>
+
+            <div className="relative hidden shrink-0 md:block">
+              <select
+                aria-label="Segment filter"
+                value={context.navigation.filters.segment ?? "All"}
+                onChange={(e) =>
+                  void setFilters({ ...context.navigation.filters, segment: e.target.value })
+                }
+                className="h-8 appearance-none whitespace-nowrap rounded-md border border-[#272932] bg-[#18191F] pl-2.5 pr-7 text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none cursor-pointer"
+              >
+                <option value="All">All Segments</option>
+                <option value="Enterprise">Enterprise</option>
+                <option value="Mid-Market">Mid-Market</option>
+                <option value="SMB">SMB</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-2.5 h-3 w-3 text-[#676973]" aria-hidden="true" />
+            </div>
+
+            <div className="relative hidden shrink-0 lg:block">
+              <select
+                aria-label="Dataset filter"
+                value={datasetFilter}
+                onChange={(e) =>
+                  void setFilters({ ...context.navigation.filters, dataset: e.target.value })
+                }
+                className="h-8 appearance-none whitespace-nowrap rounded-md border border-[#272932] bg-[#18191F] pl-2.5 pr-7 text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none cursor-pointer"
+              >
+                <option value="all">All Datasets</option>
+                <option value="q4_sales">q4_sales</option>
+                <option value="payment_status">payment_status</option>
+                <option value="support_tickets">support_tickets</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-2.5 h-3 w-3 text-[#676973]" aria-hidden="true" />
+            </div>
 
             <div className="flex items-center rounded-md border border-[#272932] bg-[#18191F]">
               <button
@@ -200,6 +266,18 @@ export function StudioPage() {
             <div className="flex items-center rounded-md border border-[#272932] bg-[#18191F]">
               <button
                 type="button"
+                aria-label="Toggle Pan Mode"
+                aria-pressed={panMode}
+                title="Pan canvas (H)"
+                onClick={() => setPanMode((v) => !v)}
+                className={`p-1.5 cursor-pointer rounded-l-md transition-colors ${
+                  panMode ? "bg-[#F4F3EF] text-[#0B0B0D]" : "text-[#9B9DA6] hover:text-[#F4F3EF]"
+                }`}
+              >
+                <Hand className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
                 aria-label="Zoom out"
                 onClick={() =>
                   void setViewportZoom(Math.max(0.6, Math.round((context.viewport.zoom - 0.1) * 10) / 10))
@@ -208,9 +286,14 @@ export function StudioPage() {
               >
                 <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
-              <span className="px-2 font-code text-[11px] tabular-nums text-[#9B9DA6]">
+              <button
+                type="button"
+                title="Reset zoom and pan"
+                onClick={() => void resetViewport()}
+                className="px-2 font-code text-[11px] tabular-nums text-[#9B9DA6] hover:text-[#F4F3EF] cursor-pointer"
+              >
                 {Math.round(context.viewport.zoom * 100)}%
-              </span>
+              </button>
               <button
                 type="button"
                 aria-label="Zoom in"
@@ -224,7 +307,7 @@ export function StudioPage() {
             </div>
 
             {!readOnly && (
-              <div className="relative z-40">
+              <div className="relative z-20">
                 <TactileButton
                   size="sm"
                   variant="secondary"
@@ -238,11 +321,11 @@ export function StudioPage() {
                 {addMenuOpen && (
                   <>
                     <div
-                      className="fixed inset-0 z-40"
+                      className="fixed inset-0 z-20"
                       aria-hidden="true"
                       onClick={() => setAddMenuOpen(false)}
                     />
-                    <div className="absolute right-0 top-9 z-50 w-40 rounded-lg border border-[#393C48] bg-[#18191F] p-1 shadow-2xl">
+                    <div className="absolute right-0 top-9 z-30 w-40 rounded-lg border border-[#393C48] bg-[#18191F] p-1 shadow-2xl">
                       {WIDGET_TYPES.map((wt) => (
                         <button
                           key={wt.type}
@@ -274,51 +357,127 @@ export function StudioPage() {
           </div>
         </div>
 
-        {/* Canvas + Quiet Right Inspector */}
+        {/* Review Stage Summary Bar */}
+        {context.workflowStage === "Review" && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#393C48] bg-[#121317] px-4 py-3 text-xs">
+            <div className="flex items-center gap-2.5">
+              <CheckCircle2 className="h-4 w-4 text-[#30A46C]" aria-hidden="true" />
+              <span>
+                <strong>Pre-Publish Review:</strong> {doc.widgets.length} widget(s) configured ·{" "}
+                {draftCount > 0 ? `${draftCount} uncommitted inspector draft(s)` : "all inspector edits committed"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {draftCount > 0 && !readOnly && (
+                <TactileButton
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void commitDraftsToDocument()}
+                >
+                  Commit Drafts ({draftCount})
+                </TactileButton>
+              )}
+              <TactileButton
+                size="sm"
+                variant="primary"
+                onClick={() => void setWorkflowStage("Publish")}
+              >
+                Proceed to Publish
+              </TactileButton>
+            </div>
+          </div>
+        )}
+
+        {/* Drafting Canvas + Quiet Right Inspector */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
           <div className="space-y-4">
             {context.workflowStage === "Publish" && <PublishWizard />}
 
-            {visibleWidgets.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#272932] bg-[#121317] p-8 text-center text-xs text-[#9B9DA6]">
-                No widgets match &ldquo;{context.navigation.search}&rdquo;. Clear the search filter or add a widget.
-              </div>
-            ) : (
-              <section
-                aria-label="Dashboard Canvas"
-                style={{
-                  transform: `scale(${context.viewport.zoom})`,
-                  transformOrigin: "top left",
-                }}
-                className="grid grid-cols-1 gap-4 md:grid-cols-12 touch-pan-y"
-              >
-                {visibleWidgets.map((widget) => (
-                  <WidgetCard
-                    key={widget.id}
-                    widget={widget}
-                    draft={context.drafts[widget.id]}
-                    selected={context.selection.widgetIds.includes(widget.id)}
-                    filters={context.navigation.filters}
-                    readOnly={readOnly}
-                    onSelect={() => void selectWidget(widget.id)}
-                    onDuplicate={() => void duplicateWidget(widget.id)}
-                    onDelete={() => void deleteWidget(widget.id)}
-                    onResizeWidth={(nextW) =>
-                      void moveResizeWidget(widget.id, widget.x, widget.y, nextW, widget.h)
-                    }
-                    onNudgeColumn={(deltaX) =>
-                      void moveResizeWidget(
-                        widget.id,
-                        Math.max(0, Math.min(8, widget.x + deltaX)),
-                        widget.y,
-                        widget.w,
-                        widget.h
-                      )
-                    }
-                  />
-                ))}
-              </section>
-            )}
+            <div
+              onPointerDown={(e) => {
+                if (!panMode) return;
+                (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                panOrigin.current = {
+                  ptrX: e.clientX,
+                  ptrY: e.clientY,
+                  startX: panX,
+                  startY: panY,
+                };
+              }}
+              onPointerMove={(e) => {
+                if (!panMode || !panOrigin.current) return;
+                const dx = e.clientX - panOrigin.current.ptrX;
+                const dy = e.clientY - panOrigin.current.ptrY;
+                setPanDelta({
+                  x: Math.round(Math.max(-400, Math.min(400, panOrigin.current.startX + dx))),
+                  y: Math.round(Math.max(-300, Math.min(300, panOrigin.current.startY + dy))),
+                });
+              }}
+              onPointerUp={() => {
+                if (!panMode || !panOrigin.current) return;
+                panOrigin.current = null;
+                if (panDelta) {
+                  void setViewportPan(panDelta.x, panDelta.y);
+                  setPanDelta(null);
+                }
+              }}
+              style={{
+                backgroundImage: "radial-gradient(#20222A 1px, transparent 1px)",
+                backgroundSize: "24px 24px",
+              }}
+              className={`min-h-[540px] overflow-auto rounded-xl border border-[#272932] bg-[#0B0B0D] p-4 ${
+                panMode ? "cursor-grab active:cursor-grabbing touch-none" : ""
+              }`}
+            >
+              {visibleWidgets.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[#272932] bg-[#121317] p-8 text-center text-xs text-[#9B9DA6]">
+                  No widgets match the active filters. Clear search/dataset filters or add a widget.
+                </div>
+              ) : (
+                <section
+                  aria-label="Dashboard Canvas"
+                  style={{
+                    transform: `translate3d(${panX}px, ${panY}px, 0) scale(${context.viewport.zoom})`,
+                    transformOrigin: "top left",
+                  }}
+                  className="grid grid-cols-1 gap-4 md:grid-cols-12"
+                >
+                  {visibleWidgets.map((widget, idx) => (
+                    <WidgetCard
+                      key={widget.id}
+                      widget={widget}
+                      draft={context.drafts[widget.id]}
+                      selected={context.selection.widgetIds.includes(widget.id)}
+                      filters={context.navigation.filters}
+                      readOnly={readOnly}
+                      onSelect={() => void selectWidget(widget.id)}
+                      onDuplicate={() => void duplicateWidget(widget.id)}
+                      onDelete={() => void deleteWidget(widget.id)}
+                      onMoveUp={
+                        idx > 0 ? () => void reorderWidget(widget.id, "up") : undefined
+                      }
+                      onMoveDown={
+                        idx < visibleWidgets.length - 1
+                          ? () => void reorderWidget(widget.id, "down")
+                          : undefined
+                      }
+                      onResizeWidth={(nextW) =>
+                        void moveResizeWidget(widget.id, widget.x, widget.y, nextW, widget.h)
+                      }
+                      onNudgeColumn={(deltaX) =>
+                        void moveResizeWidget(
+                          widget.id,
+                          Math.max(0, Math.min(8, widget.x + deltaX)),
+                          widget.y,
+                          widget.w,
+                          widget.h
+                        )
+                      }
+                    />
+                  ))}
+                </section>
+              )}
+            </div>
           </div>
 
           <div className="hidden lg:block">
@@ -327,7 +486,6 @@ export function StudioPage() {
         </div>
       </main>
 
-      {/* Responsive Tablet/Phone Bottom Sheet Inspector */}
       {mobileInspectorOpen && (
         <div className="fixed inset-x-0 bottom-0 z-40 max-h-[70vh] overflow-y-auto rounded-t-2xl border-t border-[#393C48] bg-[#121317] p-4 shadow-2xl lg:hidden">
           <div className="mb-2 flex justify-end">

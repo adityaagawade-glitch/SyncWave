@@ -1,4 +1,6 @@
-import { CheckCircle2, Rocket } from "lucide-react";
+import { CheckCircle2, Copy, ExternalLink, Rocket } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { TactileButton } from "@/components/ui/TactileButton";
 import { useSyncWaveStore } from "@/stores/syncwave-store";
 
@@ -6,17 +8,20 @@ const STEPS = [
   { step: 1 as const, label: "Review dashboard" },
   { step: 2 as const, label: "Validate data" },
   { step: 3 as const, label: "Configure access" },
-  { step: 4 as const, label: "Confirm publish" },
+  { step: 4 as const, label: "Publish snapshot" },
 ];
 
 export function PublishWizard() {
   const {
-    document,
+    workspaceId,
+    document: doc,
     context,
     role,
     updatePublishWizard,
     publishWorkspaceDemo,
   } = useSyncWaveStore();
+
+  const [copiedUrl, setCopiedUrl] = useState(false);
 
   const wizard = context.publishWizard ?? {
     step: 1 as const,
@@ -29,6 +34,16 @@ export function PublishWizard() {
   };
   const step = wizard.step;
   const readOnly = role === "viewer";
+  const publishedUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/view/${workspaceId}`
+      : `/view/${workspaceId}`;
+
+  const handleCopyUrl = async () => {
+    await navigator.clipboard.writeText(publishedUrl);
+    setCopiedUrl(true);
+    setTimeout(() => setCopiedUrl(false), 2000);
+  };
 
   return (
     <section
@@ -38,16 +53,16 @@ export function PublishWizard() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-mono-head text-sm font-semibold text-[#F4F3EF]">
-            Publish Wizard (Step {step} of 4)
+            Release Publisher (Step {step} of 4)
           </h2>
           <p className="text-xs text-[#9B9DA6]">
-            Progress persists in Context so you resume at this exact step across devices.
+            Progress persists across devices so you can finish publishing without losing configuration answers.
           </p>
         </div>
-        {document.publishState.status === "published" && (
+        {doc.publishState.status === "published" && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#30A46C]/15 px-2.5 py-0.5 text-xs font-medium text-[#6CD4A0]">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Demo Published
+            Published ({doc.publishState.accessLevel ?? "workspace"})
           </span>
         )}
       </div>
@@ -78,8 +93,8 @@ export function PublishWizard() {
         {step === 1 && (
           <div className="space-y-2">
             <p className="text-[#F4F3EF]">
-              Dashboard <strong>{document.title}</strong> contains{" "}
-              <strong className="tabular-nums">{document.widgets.length}</strong> widgets and{" "}
+              Dashboard <strong>{doc.title}</strong> contains{" "}
+              <strong className="tabular-nums">{doc.widgets.length}</strong> widgets and{" "}
               <strong className="tabular-nums">{Object.keys(context.drafts).length}</strong>{" "}
               uncommitted draft(s).
             </p>
@@ -102,7 +117,7 @@ export function PublishWizard() {
           <div className="space-y-2">
             <p className="text-[#F4F3EF]">
               Datasets bound:{" "}
-              {document.datasets.map((d) => d.name).join(", ")}.
+              {doc.datasets.map((d) => d.name).join(", ")}.
             </p>
             <label className="inline-flex items-center gap-2 text-[#D8D7D1] cursor-pointer">
               <input
@@ -142,17 +157,38 @@ export function PublishWizard() {
         {step === 4 && (
           <div className="space-y-3">
             <p className="text-[#D8D7D1]">
-              Demo publish transitions the workspace publish state using an idempotent document revision operation.
+              Publishing commits an idempotent revision and activates a clean read-only dashboard snapshot at{" "}
+              <code className="font-code text-[#F4F3EF]">/view/{workspaceId.slice(0, 8)}…</code>.
             </p>
-            <TactileButton
-              variant="primary"
-              size="sm"
-              disabled={readOnly}
-              onClick={() => void publishWorkspaceDemo()}
-            >
-              <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
-              Confirm Demo Publish
-            </TactileButton>
+            <div className="flex flex-wrap items-center gap-2">
+              <TactileButton
+                variant="primary"
+                size="sm"
+                disabled={readOnly}
+                onClick={() => void publishWorkspaceDemo()}
+              >
+                <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+                {doc.publishState.status === "published" ? "Update Published Snapshot" : "Publish Snapshot"}
+              </TactileButton>
+              {doc.publishState.status === "published" && (
+                <>
+                  <Link to={`/view/${workspaceId}`}>
+                    <TactileButton variant="secondary" size="sm">
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      View Live Snapshot
+                    </TactileButton>
+                  </Link>
+                  <TactileButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void handleCopyUrl()}
+                  >
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    {copiedUrl ? "Copied Link" : "Copy Link"}
+                  </TactileButton>
+                </>
+              )}
+            </div>
           </div>
         )}
       </div>

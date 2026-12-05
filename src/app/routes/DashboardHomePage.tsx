@@ -1,14 +1,16 @@
-import { ArrowRight, History, Laptop, Settings } from "lucide-react";
-import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { ArrowRight, ExternalLink, History, KeyRound, Laptop, Plus, Settings, ShieldAlert, Wifi } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { ContinuityRail } from "@/components/continuity/ContinuityRail";
 import { ReconstructionReport } from "@/components/continuity/ReconstructionReport";
 import { ResumeCard } from "@/components/continuity/ResumeCard";
 import { TactileButton } from "@/components/ui/TactileButton";
 import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
+import { isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useSyncWaveStore } from "@/stores/syncwave-store";
 
 export function DashboardHomePage() {
+  const navigate = useNavigate();
   const {
     workspaceId,
     document,
@@ -16,15 +18,56 @@ export function DashboardHomePage() {
     outbox,
     remoteDevices,
     deviceId,
+    user,
+    authExpiredOffline,
+    availableWorkspaces,
     loadWorkspace,
+    loadWorkspacesList,
+    createWorkspace,
+    joinWorkspaceByCode,
   } = useSyncWaveStore();
 
+  const [creating, setCreating] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const [joinCode, setJoinCode] = useState("");
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [newTitle, setNewTitle] = useState("");
+  const [busyCreate, setBusyCreate] = useState(false);
+
   useEffect(() => {
-    void loadWorkspace(DEMO_WORKSPACE_ID);
-  }, [loadWorkspace]);
+    void loadWorkspace(DEMO_WORKSPACE_ID).then(() => loadWorkspacesList());
+  }, [loadWorkspace, loadWorkspacesList]);
 
   const otherDevices = remoteDevices.filter((d) => d.deviceId !== deviceId);
   const draftCount = Object.keys(context.drafts).length;
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+    setBusyCreate(true);
+    try {
+      const createdId = await createWorkspace(newTitle);
+      setNewTitle("");
+      setCreating(false);
+      navigate(`/app/w/${createdId}`);
+    } finally {
+      setBusyCreate(false);
+    }
+  };
+
+  const handleJoin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!joinCode.trim()) return;
+    setJoinError(null);
+    const res = await joinWorkspaceByCode(joinCode);
+    if (res.error) {
+      setJoinError(res.error);
+    } else if (res.workspaceId) {
+      setJoinCode("");
+      setJoining(false);
+      navigate(`/app/w/${res.workspaceId}`);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#0B0B0D] text-[#F4F3EF]">
@@ -42,7 +85,29 @@ export function DashboardHomePage() {
               Resume any active workspace with its stage, uncommitted drafts, and pending queue intact.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <TactileButton
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setJoining(false);
+                setCreating((v) => !v);
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              New Workspace
+            </TactileButton>
+            <TactileButton
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setCreating(false);
+                setJoining((v) => !v);
+              }}
+            >
+              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+              Join via Code
+            </TactileButton>
             <Link to="/app/devices">
               <TactileButton size="sm" variant="secondary">
                 <Laptop className="h-3.5 w-3.5" aria-hidden="true" />
@@ -58,7 +123,117 @@ export function DashboardHomePage() {
           </div>
         </div>
 
-        <article className="rounded-xl border border-[#272932] bg-[#121317] p-6">
+        {/* Auth & Cloud Connection Guard */}
+        {isSupabaseConfigured && !user && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#272932] bg-[#121317] px-4 py-3 text-xs">
+            <div className="flex items-center gap-2.5 text-[#9B9DA6]">
+              <Wifi className="h-4 w-4 text-[#E85D3F]" aria-hidden="true" />
+              <span>
+                Running in local-only mode. Sign in to sync revisions and context across laptops and tablets via Supabase.
+              </span>
+            </div>
+            <Link to="/login">
+              <TactileButton size="sm" variant="primary">
+                Sign in for Cloud Sync
+              </TactileButton>
+            </Link>
+          </div>
+        )}
+
+        {authExpiredOffline && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E59A2B]/40 bg-[#E59A2B]/10 px-4 py-3 text-xs text-[#F5C065]">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                Your cloud session expired while offline. Local edits and drafts remain protected; sign back in to resume syncing.
+              </span>
+            </div>
+            <Link to="/login" className="underline font-medium shrink-0">
+              Sign in
+            </Link>
+          </div>
+        )}
+
+        {/* Inline New Workspace Creator */}
+        {creating && (
+          <form
+            onSubmit={handleCreate}
+            className="flex flex-wrap items-end gap-3 rounded-xl border border-[#393C48] bg-[#121317] p-4"
+          >
+            <label className="flex-1 min-w-[200px] text-xs">
+              <span className="mb-1 block text-[#9B9DA6]">Workspace title</span>
+              <input
+                type="text"
+                required
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="e.g., EMEA Retention Forecast"
+                className="w-full rounded-lg border border-[#272932] bg-[#18191F] px-3 py-2 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
+              />
+            </label>
+            <TactileButton type="submit" size="sm" variant="primary" disabled={busyCreate}>
+              {busyCreate ? "Creating…" : "Create & Open"}
+            </TactileButton>
+            <TactileButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setCreating(false)}
+            >
+              Cancel
+            </TactileButton>
+          </form>
+        )}
+
+        {/* Inline Join by Invite Code */}
+        {joining && (
+          <form
+            onSubmit={handleJoin}
+            className="flex flex-wrap items-end gap-3 rounded-xl border border-[#393C48] bg-[#121317] p-4"
+          >
+            <label className="flex-1 min-w-[200px] text-xs">
+              <span className="mb-1 block text-[#9B9DA6]">Collaborator invite code</span>
+              <input
+                type="text"
+                required
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value)}
+                placeholder="e.g., A4B9C10E"
+                className="w-full rounded-lg border border-[#272932] bg-[#18191F] px-3 py-2 font-code uppercase text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
+              />
+            </label>
+            <TactileButton type="submit" size="sm" variant="primary">
+              Join Workspace
+            </TactileButton>
+            <TactileButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setJoining(false)}
+            >
+              Cancel
+            </TactileButton>
+            {joinError && <p className="w-full text-xs text-[#F58A8E]">{joinError}</p>}
+          </form>
+        )}
+
+        {/* Cross-Device Pending Changes Banner */}
+        {otherDevices.length > 0 && (
+          <div className="rounded-xl border border-[#E59A2B]/35 bg-[#E59A2B]/10 px-4 py-3 text-xs text-[#F5C065]">
+            <strong>Remote device telemetry:</strong>{" "}
+            {otherDevices
+              .map(
+                (d) =>
+                  `${d.deviceName} (${d.lastReportedPendingDocs ?? 0} pending doc changes · last seen ${new Date(
+                    d.lastSeenAt
+                  ).toLocaleTimeString()})`
+              )
+              .join(" · ")}
+          </div>
+        )}
+
+        {/* Primary Active Workspace Card */}
+        <article className="rounded-xl border border-[#393C48] bg-[#121317] p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -76,23 +251,20 @@ export function DashboardHomePage() {
               </div>
 
               <p className="text-xs text-[#9B9DA6] tabular-nums">
-                {document.widgets.length} widgets · {outbox.length > 0 ? `${outbox.length} queued change(s)` : "Synced to latest state"}
+                {document.widgets.length} widgets ·{" "}
+                {outbox.length > 0 ? `${outbox.length} queued local change(s)` : "Up to date"}
               </p>
-
-              {otherDevices.length > 0 && (
-                <p className="text-xs text-[#F5C065]">
-                  Changes reported on other device:{" "}
-                  {otherDevices
-                    .map(
-                      (d) =>
-                        `${d.deviceName} (${d.lastReportedPendingDocs ?? 0} pending)`
-                    )
-                    .join(" · ")}
-                </p>
-              )}
             </div>
 
             <div className="flex flex-wrap gap-2">
+              {document.publishState.status === "published" && (
+                <Link to={`/view/${workspaceId}`}>
+                  <TactileButton variant="secondary" size="md">
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    Published View
+                  </TactileButton>
+                </Link>
+              )}
               <Link to={`/app/w/${workspaceId}/recovery`}>
                 <TactileButton variant="secondary" size="md">
                   <History className="h-4 w-4" aria-hidden="true" />
@@ -108,6 +280,39 @@ export function DashboardHomePage() {
             </div>
           </div>
         </article>
+
+        {/* Additional Workspaces */}
+        {availableWorkspaces.filter((w) => w.id !== workspaceId).length > 0 && (
+          <section className="space-y-3">
+            <h2 className="font-mono-head text-xs font-semibold uppercase tracking-wider text-[#9B9DA6]">
+              Other Workspaces
+            </h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {availableWorkspaces
+                .filter((w) => w.id !== workspaceId)
+                .map((ws) => (
+                  <div
+                    key={ws.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#272932] bg-[#121317] p-4"
+                  >
+                    <div className="min-w-0">
+                      <h3 className="truncate font-mono-head text-sm font-semibold text-[#F4F3EF]">
+                        {ws.title}
+                      </h3>
+                      <p className="mt-0.5 text-[11px] text-[#9B9DA6] tabular-nums">
+                        Local #{ws.localRevision} / Cloud #{ws.serverRevision}
+                      </p>
+                    </div>
+                    <Link to={`/app/w/${ws.id}`}>
+                      <TactileButton size="sm" variant="secondary">
+                        Open
+                      </TactileButton>
+                    </Link>
+                  </div>
+                ))}
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );

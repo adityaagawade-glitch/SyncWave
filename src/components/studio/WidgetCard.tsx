@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Copy, GripVertical, Maximize2, Minimize2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, Copy, GripVertical, Maximize2, Minimize2, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
 import {
   Bar,
@@ -24,6 +24,8 @@ interface WidgetCardProps {
   onSelect: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
   onResizeWidth?: (nextW: number) => void;
   onNudgeColumn?: (deltaX: number) => void;
 }
@@ -37,6 +39,8 @@ export function WidgetCard({
   onSelect,
   onDuplicate,
   onDelete,
+  onMoveUp,
+  onMoveDown,
   onResizeWidth,
   onNudgeColumn,
 }: WidgetCardProps) {
@@ -61,17 +65,26 @@ export function WidgetCard({
     return matchRegion && matchRange;
   });
 
+  const segmentMultiplier =
+    filters.segment === "Enterprise"
+      ? 0.52
+      : filters.segment === "Mid-Market"
+      ? 0.31
+      : filters.segment === "SMB"
+      ? 0.17
+      : 1;
+
   const aggregatedSales = (() => {
     if (effectiveDataset === "payment_status") {
       return BUNDLED_DATASETS.payment_status.map((row) => ({
         name: row.status,
-        value: effectiveMetric === "deals" ? row.count : row.amount,
+        value: Math.round((effectiveMetric === "deals" ? row.count : row.amount) * segmentMultiplier),
       }));
     }
     if (effectiveDataset === "support_tickets") {
       return BUNDLED_DATASETS.support_tickets.map((row) => ({
         name: row.category,
-        value: effectiveMetric === "deals" ? row.resolvedCount : row.openCount,
+        value: Math.round((effectiveMetric === "deals" ? row.resolvedCount : row.openCount) * segmentMultiplier),
       }));
     }
     const map = new Map<string, number>();
@@ -83,7 +96,7 @@ export function WidgetCard({
           : effectiveMetric === "deals"
           ? row.deals
           : row.revenue;
-      map.set(key, (map.get(key) ?? 0) + val);
+      map.set(key, (map.get(key) ?? 0) + Math.round(val * segmentMultiplier));
     }
     return Array.from(map.entries()).map(([name, value]) => ({ name, value }));
   })();
@@ -119,7 +132,9 @@ export function WidgetCard({
       <div className="mb-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <GripVertical className="h-3.5 w-3.5 shrink-0 text-[#676973]" aria-hidden="true" />
+            {!readOnly && (
+              <GripVertical className="h-3.5 w-3.5 shrink-0 text-[#676973]" aria-hidden="true" />
+            )}
             <h3 className="truncate font-mono-head text-sm font-semibold text-[#F4F3EF]">
               {effectiveTitle}
             </h3>
@@ -139,6 +154,28 @@ export function WidgetCard({
             className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
             onClick={(e) => e.stopPropagation()}
           >
+            {onMoveUp && (
+              <button
+                type="button"
+                aria-label={`Move ${effectiveTitle} earlier`}
+                title="Move earlier"
+                onClick={onMoveUp}
+                className="rounded p-1 text-[#9B9DA6] hover:bg-[#20222A] hover:text-[#F4F3EF] cursor-pointer"
+              >
+                <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+            {onMoveDown && (
+              <button
+                type="button"
+                aria-label={`Move ${effectiveTitle} later`}
+                title="Move later"
+                onClick={onMoveDown}
+                className="rounded p-1 text-[#9B9DA6] hover:bg-[#20222A] hover:text-[#F4F3EF] cursor-pointer"
+              >
+                <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
             {onNudgeColumn && (
               <button
                 type="button"
@@ -205,10 +242,11 @@ export function WidgetCard({
         <div className="h-48 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={aggregatedSales}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#272932" />
-              <XAxis dataKey="name" stroke="#9B9DA6" fontSize={11} />
-              <YAxis stroke="#9B9DA6" fontSize={11} />
+              <CartesianGrid vertical={false} stroke="#20222A" />
+              <XAxis dataKey="name" stroke="#9B9DA6" fontSize={11} tickLine={false} axisLine={false} />
+              <YAxis stroke="#9B9DA6" fontSize={11} tickLine={false} axisLine={false} />
               <Tooltip
+                cursor={{ fill: "rgba(255,255,255,0.04)" }}
                 contentStyle={{
                   backgroundColor: "#121317",
                   borderColor: "#393C48",
@@ -217,7 +255,7 @@ export function WidgetCard({
                   color: "#F4F3EF",
                 }}
               />
-              <Bar dataKey="value" fill={effectiveAccent} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="value" fill={effectiveAccent} radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -227,9 +265,9 @@ export function WidgetCard({
         <div className="h-44 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={aggregatedSales}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#272932" />
-              <XAxis dataKey="name" stroke="#9B9DA6" fontSize={11} />
-              <YAxis stroke="#9B9DA6" fontSize={11} />
+              <CartesianGrid vertical={false} stroke="#20222A" />
+              <XAxis dataKey="name" stroke="#9B9DA6" fontSize={11} tickLine={false} axisLine={false} />
+              <YAxis stroke="#9B9DA6" fontSize={11} tickLine={false} axisLine={false} />
               <Tooltip
                 contentStyle={{
                   backgroundColor: "#121317",
@@ -253,26 +291,68 @@ export function WidgetCard({
 
       {effectiveType === "table" && (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs tabular-nums">
-            <thead>
-              <tr className="border-b border-[#272932] text-[#9B9DA6]">
-                <th className="py-1.5 pr-3 font-medium">Category</th>
-                <th className="py-1.5 pr-3 font-medium">Open</th>
-                <th className="py-1.5 pr-3 font-medium">Resolved</th>
-                <th className="py-1.5 font-medium">Avg Hrs</th>
-              </tr>
-            </thead>
-            <tbody>
-              {BUNDLED_DATASETS.support_tickets.map((row) => (
-                <tr key={row.category} className="border-b border-[#1E2028] text-[#F4F3EF]">
-                  <td className="py-1.5 pr-3">{row.category}</td>
-                  <td className="py-1.5 pr-3">{row.openCount}</td>
-                  <td className="py-1.5 pr-3">{row.resolvedCount}</td>
-                  <td className="py-1.5 font-code">{row.avgResolutionHours}h</td>
+          {effectiveDataset === "payment_status" ? (
+            <table className="w-full text-left text-xs tabular-nums">
+              <thead>
+                <tr className="border-b border-[#272932] text-[#9B9DA6]">
+                  <th className="py-1.5 pr-3 font-medium">Status</th>
+                  <th className="py-1.5 pr-3 font-medium">Count</th>
+                  <th className="py-1.5 font-medium">Amount</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {BUNDLED_DATASETS.payment_status.map((row) => (
+                  <tr key={row.status} className="border-b border-[#1E2028] text-[#F4F3EF]">
+                    <td className="py-1.5 pr-3">{row.status}</td>
+                    <td className="py-1.5 pr-3">{Math.round(row.count * segmentMultiplier)}</td>
+                    <td className="py-1.5 font-code">${Math.round(row.amount * segmentMultiplier).toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : effectiveDataset === "q4_sales" ? (
+            <table className="w-full text-left text-xs tabular-nums">
+              <thead>
+                <tr className="border-b border-[#272932] text-[#9B9DA6]">
+                  <th className="py-1.5 pr-3 font-medium">Region</th>
+                  <th className="py-1.5 pr-3 font-medium">Month</th>
+                  <th className="py-1.5 pr-3 font-medium">Revenue</th>
+                  <th className="py-1.5 font-medium">Deals</th>
+                </tr>
+              </thead>
+              <tbody>
+                {salesFiltered.slice(0, 6).map((row) => (
+                  <tr key={`${row.region}-${row.month}`} className="border-b border-[#1E2028] text-[#F4F3EF]">
+                    <td className="py-1.5 pr-3">{row.region}</td>
+                    <td className="py-1.5 pr-3">{row.month}</td>
+                    <td className="py-1.5 pr-3 font-code">${Math.round(row.revenue * segmentMultiplier).toLocaleString()}</td>
+                    <td className="py-1.5">{Math.round(row.deals * segmentMultiplier)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <table className="w-full text-left text-xs tabular-nums">
+              <thead>
+                <tr className="border-b border-[#272932] text-[#9B9DA6]">
+                  <th className="py-1.5 pr-3 font-medium">Category</th>
+                  <th className="py-1.5 pr-3 font-medium">Open</th>
+                  <th className="py-1.5 pr-3 font-medium">Resolved</th>
+                  <th className="py-1.5 font-medium">Avg Hrs</th>
+                </tr>
+              </thead>
+              <tbody>
+                {BUNDLED_DATASETS.support_tickets.map((row) => (
+                  <tr key={row.category} className="border-b border-[#1E2028] text-[#F4F3EF]">
+                    <td className="py-1.5 pr-3">{row.category}</td>
+                    <td className="py-1.5 pr-3">{row.openCount}</td>
+                    <td className="py-1.5 pr-3">{row.resolvedCount}</td>
+                    <td className="py-1.5 font-code">{row.avgResolutionHours}h</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       )}
 

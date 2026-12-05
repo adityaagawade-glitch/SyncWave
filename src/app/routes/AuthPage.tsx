@@ -1,6 +1,8 @@
-import { Laptop, Smartphone } from "lucide-react";
+import { Laptop, Mail, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { ChordTabs } from "@/components/ui/ChordTabs";
+import { SyncWaveLogo } from "@/components/ui/SyncWaveLogo";
 import { TactileButton } from "@/components/ui/TactileButton";
 import { isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useSyncWaveStore } from "@/stores/syncwave-store";
@@ -11,7 +13,8 @@ interface AuthPageProps {
 
 export function AuthPage({ mode }: AuthPageProps) {
   const navigate = useNavigate();
-  const { signIn, signUp } = useSyncWaveStore();
+  const { signIn, signInWithOtp, signUp } = useSyncWaveStore();
+  const [authMethod, setAuthMethod] = useState<"password" | "magic">("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,6 +27,16 @@ export function AuthPage({ mode }: AuthPageProps) {
     setInfo(null);
     setBusy(true);
     try {
+      if (authMethod === "magic") {
+        const otp = await signInWithOtp(email);
+        if (otp.error) {
+          setError(otp.error);
+        } else {
+          setInfo("Magic sign-in link sent. Open the link from your email on this device or tablet to authenticate.");
+        }
+        return;
+      }
+
       const res =
         mode === "sign-in"
           ? await signIn(email, password)
@@ -31,12 +44,11 @@ export function AuthPage({ mode }: AuthPageProps) {
       if (res.error) {
         setError(res.error);
       } else if (mode === "sign-up") {
-        // Attempt immediate sign-in in case confirmation is disabled on the Supabase project
         const directSignIn = await signIn(email, password);
         if (!directSignIn.error) {
           navigate("/app");
         } else {
-          setInfo("Account created. Verify your inbox if confirmation is enabled, then sign in.");
+          setInfo("Account registered. Open your confirmation email if required, then sign in.");
         }
       } else {
         navigate("/app");
@@ -48,36 +60,48 @@ export function AuthPage({ mode }: AuthPageProps) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#0B0B0D] p-4">
-      <div className="w-full max-w-md rounded-xl border border-[#272932] bg-[#121317] p-6 shadow-2xl">
-        <Link to="/" className="font-mono-head text-sm font-bold text-[#F4F3EF]">
-          SyncWave
-        </Link>
-        <h1 className="mt-2 font-mono-head text-xl font-semibold text-[#F4F3EF] text-balance">
-          {mode === "sign-in" ? "Sign in across your devices" : "Create your SyncWave account"}
-        </h1>
-        <p className="mt-1.5 text-xs leading-relaxed text-[#9B9DA6] text-pretty">
-          Use the same account on Laptop A and Phone or Tablet B so SyncWave syncs committed document revisions and per-device operational context through Supabase.
-        </p>
+      <div className="w-full max-w-md rounded-2xl border border-[#272932] bg-[#121317] p-6 shadow-2xl space-y-5">
+        <div>
+          <Link to="/">
+            <SyncWaveLogo size="md" />
+          </Link>
+          <h1 className="mt-4 font-mono-head text-xl font-semibold text-[#F4F3EF] text-balance">
+            {mode === "sign-in" ? "Sign in to sync across devices" : "Create your SyncWave account"}
+          </h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#9B9DA6] text-pretty">
+            Authenticate via Supabase to synchronize revisions, context snapshots, and collaborator invites across laptop, tablet, and mobile sessions.
+          </p>
+        </div>
 
-        <div className="mt-4 flex items-center gap-3 rounded-lg border border-[#272932] bg-[#18191F] px-3 py-2 text-[11px] text-[#9B9DA6]">
+        <div className="flex items-center gap-3 rounded-xl border border-[#272932] bg-[#18191F] px-3.5 py-2.5 text-[11px] text-[#9B9DA6]">
           <Laptop className="h-4 w-4 shrink-0 text-[#F4F3EF]" aria-hidden="true" />
-          <span className="flex-1">Each signed-in browser registers its own Context stream and converges on your shared cloud workspace.</span>
+          <span className="flex-1">Each browser session maintains its own Context stream and converges on your shared PostgreSQL workspace.</span>
           <Smartphone className="h-4 w-4 shrink-0 text-[#30A46C]" aria-hidden="true" />
         </div>
 
+        <ChordTabs<"password" | "magic">
+          ariaLabel="Authentication method"
+          value={authMethod}
+          onValueChange={(m) => {
+            setAuthMethod(m);
+            setError(null);
+            setInfo(null);
+          }}
+          items={[
+            { value: "password", label: "Email & Password" },
+            { value: "magic", label: "Magic Link" },
+          ]}
+        />
+
         {!isSupabaseConfigured && (
-          <div className="mt-4 rounded-lg border border-[#E59A2B]/35 bg-[#E59A2B]/10 p-3 text-xs text-[#F5C065]">
-            <code className="font-code">VITE_SUPABASE_URL</code> is not set in <code className="font-code">.env</code>. You can still run full local-first IndexedDB persistence and recovery in{" "}
-            <Link to="/app" className="underline font-medium">
-              Workspace Home
-            </Link>
-            .
+          <div className="rounded-lg border border-[#E59A2B]/35 bg-[#E59A2B]/10 p-3 text-xs text-[#F5C065]">
+            <code className="font-code">VITE_SUPABASE_URL</code> is not configured in <code className="font-code">.env</code>.
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3">
+        <form onSubmit={handleSubmit} className="space-y-3">
           <label className="block text-xs">
-            <span className="mb-1 block text-[#9B9DA6]">Email</span>
+            <span className="mb-1 block text-[#9B9DA6]">Work or personal email</span>
             <input
               type="email"
               required
@@ -88,25 +112,34 @@ export function AuthPage({ mode }: AuthPageProps) {
               className="w-full rounded-lg border border-[#272932] bg-[#18191F] px-3 py-2 text-base sm:text-sm text-[#F4F3EF] placeholder:text-[#676973] focus:border-[#E85D3F] focus:outline-none"
             />
           </label>
-          <label className="block text-xs">
-            <span className="mb-1 block text-[#9B9DA6]">Password</span>
-            <input
-              type="password"
-              required
-              minLength={6}
-              autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
-              className="w-full rounded-lg border border-[#272932] bg-[#18191F] px-3 py-2 text-base sm:text-sm text-[#F4F3EF] placeholder:text-[#676973] focus:border-[#E85D3F] focus:outline-none"
-            />
-          </label>
+
+          {authMethod === "password" && (
+            <label className="block text-xs">
+              <span className="mb-1 block text-[#9B9DA6]">Password</span>
+              <input
+                type="password"
+                required
+                minLength={6}
+                autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 6 characters"
+                className="w-full rounded-lg border border-[#272932] bg-[#18191F] px-3 py-2 text-base sm:text-sm text-[#F4F3EF] placeholder:text-[#676973] focus:border-[#E85D3F] focus:outline-none"
+              />
+            </label>
+          )}
 
           {error && (
-            <p className="rounded bg-[#E5484D]/15 px-3 py-2 text-xs text-[#F58A8E]">
-              {error}
-            </p>
+            <div className="rounded bg-[#E5484D]/15 px-3 py-2 text-xs text-[#F58A8E] space-y-1">
+              <p>{error}</p>
+              {/rate limit|not confirmed/i.test(error) && (
+                <p className="text-[11px] text-[#9B9DA6]">
+                  Supabase project setting note: disabling email confirmation under Authentication → Providers → Email removes built-in SMTP rate limits for testing.
+                </p>
+              )}
+            </div>
           )}
+
           {info && (
             <p className="rounded bg-[#30A46C]/15 px-3 py-2 text-xs text-[#6CD4A0]">
               {info}
@@ -120,11 +153,18 @@ export function AuthPage({ mode }: AuthPageProps) {
             disabled={busy || !isSupabaseConfigured}
             className="w-full"
           >
-            {busy ? "Connecting…" : mode === "sign-in" ? "Sign in & Connect Cloud" : "Create Account & Connect"}
+            {authMethod === "magic" && <Mail className="h-4 w-4" aria-hidden="true" />}
+            {busy
+              ? "Authenticating…"
+              : authMethod === "magic"
+              ? "Send Magic Sign-In Link"
+              : mode === "sign-in"
+              ? "Sign in & Sync Cloud"
+              : "Create Account & Connect"}
           </TactileButton>
         </form>
 
-        <div className="mt-4 flex items-center justify-between text-xs text-[#9B9DA6]">
+        <div className="flex items-center justify-between border-t border-[#272932] pt-3 text-xs text-[#9B9DA6]">
           {mode === "sign-in" ? (
             <Link to="/signup" className="hover:text-[#F4F3EF] underline">
               Need an account? Sign up
@@ -135,7 +175,7 @@ export function AuthPage({ mode }: AuthPageProps) {
             </Link>
           )}
           <Link to="/app" className="hover:text-[#F4F3EF]">
-            Continue local demo →
+            Workspaces →
           </Link>
         </div>
       </div>
