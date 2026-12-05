@@ -59,13 +59,13 @@ export function AuthPage({ mode }: AuthPageProps) {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0B0C10] p-4">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#090A0C] p-4">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute top-0 left-1/2 h-[420px] w-[720px] -translate-x-1/2 opacity-35 blur-[110px]"
         style={{
           background:
-            "radial-gradient(circle at 35% 40%, rgba(255, 107, 74, 0.25), transparent 55%), radial-gradient(circle at 70% 60%, rgba(45, 212, 191, 0.22), transparent 55%)",
+            "radial-gradient(circle at 35% 40%, rgba(198, 90, 53, 0.22), transparent 55%), radial-gradient(circle at 70% 60%, rgba(184, 243, 74, 0.14), transparent 55%)",
         }}
       />
       <div className="liquid-glass relative z-10 w-full max-w-md rounded-3xl p-6 space-y-5">
@@ -73,18 +73,18 @@ export function AuthPage({ mode }: AuthPageProps) {
           <Link to="/">
             <SyncWaveLogo size="md" />
           </Link>
-          <h1 className="mt-4 font-mono-head text-xl font-semibold text-[#F4F3EF] text-balance">
+          <h1 className="mt-4 font-mono-head text-xl font-semibold text-[#F5F7FA] text-balance">
             {mode === "sign-in" ? "Sign in to sync across devices" : "Create your SyncWave account"}
           </h1>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#9B9DA6] text-pretty">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#BFC6D1] text-pretty">
             Authenticate via Supabase to synchronize revisions, context snapshots, and collaborator invites across laptop, tablet, and mobile sessions.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 rounded-xl border border-[#272932] bg-[#18191F] px-3.5 py-2.5 text-[11px] text-[#9B9DA6]">
-          <Laptop className="h-4 w-4 shrink-0 text-[#F4F3EF]" aria-hidden="true" />
+        <div className="flex items-center gap-3 rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#18191F] px-3.5 py-2.5 text-[11px] text-[#BFC6D1]">
+          <Laptop className="h-4 w-4 shrink-0 text-[#F5F7FA]" aria-hidden="true" />
           <span className="flex-1">Each browser session maintains its own Context stream and converges on your shared PostgreSQL workspace.</span>
-          <Smartphone className="h-4 w-4 shrink-0 text-[#30A46C]" aria-hidden="true" />
+          <Smartphone className="h-4 w-4 shrink-0 text-[#B8F34A]" aria-hidden="true" />
         </div>
 
         <ChordTabs<"password" | "magic">
@@ -109,7 +109,7 @@ export function AuthPage({ mode }: AuthPageProps) {
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <label className="block text-xs">
-            <span className="mb-1 block text-[#9B9DA6]">Work or personal email</span>
+            <span className="mb-1 block text-[#BFC6D1]">Work or personal email</span>
             <input
               type="email"
               required
@@ -117,13 +117,13 @@ export function AuthPage({ mode }: AuthPageProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="alex@company.com"
-              className="w-full rounded-lg border border-[#272932] bg-[#18191F] px-3 py-2 text-base sm:text-sm text-[#F4F3EF] placeholder:text-[#676973] focus:border-[#E85D3F] focus:outline-none"
+              className="w-full rounded-lg border border-[rgba(191,198,209,0.18)] bg-[#18191F] px-3 py-2 text-base sm:text-sm text-[#F5F7FA] placeholder:text-[#676973] focus:border-[#C65A35] focus:outline-none"
             />
           </label>
 
           {authMethod === "password" && (
             <label className="block text-xs">
-              <span className="mb-1 block text-[#9B9DA6]">Password</span>
+              <span className="mb-1 block text-[#BFC6D1]">Password</span>
               <input
                 type="password"
                 required
@@ -132,7 +132,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 6 characters"
-                className="w-full rounded-lg border border-[#272932] bg-[#18191F] px-3 py-2 text-base sm:text-sm text-[#F4F3EF] placeholder:text-[#676973] focus:border-[#E85D3F] focus:outline-none"
+                className="w-full rounded-lg border border-[rgba(191,198,209,0.18)] bg-[#18191F] px-3 py-2 text-base sm:text-sm text-[#F5F7FA] placeholder:text-[#676973] focus:border-[#C65A35] focus:outline-none"
               />
             </label>
           )}
@@ -141,7 +141,7 @@ export function AuthPage({ mode }: AuthPageProps) {
             <div className="rounded bg-[#E5484D]/15 px-3 py-2 text-xs text-[#F58A8E] space-y-1">
               <p>{error}</p>
               {/rate limit|not confirmed/i.test(error) && (
-                <p className="text-[11px] text-[#9B9DA6]">
+                <p className="text-[11px] text-[#BFC6D1]">
                   Supabase project setting note: disabling email confirmation under Authentication → Providers → Email removes built-in SMTP rate limits for testing.
                 </p>
               )}
@@ -149,7 +149,7 @@ export function AuthPage({ mode }: AuthPageProps) {
           )}
 
           {info && (
-            <p className="rounded bg-[#30A46C]/15 px-3 py-2 text-xs text-[#6CD4A0]">
+            <p className="rounded bg-[#B8F34A]/15 px-3 py-2 text-xs text-[#6CD4A0]">
               {info}
             </p>
           )}
@@ -172,17 +172,17 @@ export function AuthPage({ mode }: AuthPageProps) {
           </TactileButton>
         </form>
 
-        <div className="flex items-center justify-between border-t border-[#272932] pt-3 text-xs text-[#9B9DA6]">
+        <div className="flex items-center justify-between border-t border-[rgba(191,198,209,0.18)] pt-3 text-xs text-[#BFC6D1]">
           {mode === "sign-in" ? (
-            <Link to="/signup" className="hover:text-[#F4F3EF] underline">
+            <Link to="/signup" className="hover:text-[#F5F7FA] underline">
               Need an account? Sign up
             </Link>
           ) : (
-            <Link to="/login" className="hover:text-[#F4F3EF] underline">
+            <Link to="/login" className="hover:text-[#F5F7FA] underline">
               Already have an account? Sign in
             </Link>
           )}
-          <Link to="/app" className="hover:text-[#F4F3EF]">
+          <Link to="/app" className="hover:text-[#F5F7FA]">
             Workspaces →
           </Link>
         </div>

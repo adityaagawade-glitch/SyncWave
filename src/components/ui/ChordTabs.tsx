@@ -38,13 +38,13 @@ export function ChordTabs<T extends string>({
           <BaseTabs.Tab
             key={item.value}
             value={item.value}
-            className="relative z-10 flex-1 cursor-pointer rounded-lg px-2.5 py-1.5 text-center text-xs font-medium text-[#A1A4B0] transition-colors data-active:text-[#0B0C10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B4A]"
+            className="relative z-10 flex-1 cursor-pointer rounded-lg px-2.5 py-1.5 text-center text-xs font-medium text-[#BFC6D1] transition-colors data-active:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C65A35]"
           >
             {item.label}
           </BaseTabs.Tab>
         ))}
         <BaseTabs.Indicator
-          className="absolute rounded-lg bg-[#F4F3EF] shadow-[0_2px_10px_rgba(0,0,0,0.35)] transition-all duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+          className="absolute rounded-lg bg-[#C65A35] shadow-[0_2px_10px_rgba(198,90,53,0.35)] transition-all duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
           style={{
             left: "var(--active-tab-left)",
             top: "var(--active-tab-top)",

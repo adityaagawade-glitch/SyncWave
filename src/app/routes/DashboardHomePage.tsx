@@ -1,4 +1,4 @@
-import { ArrowRight, ExternalLink, History, KeyRound, Laptop, Plus, Settings, ShieldAlert, Wifi } from "lucide-react";
+import { ArrowRight, ExternalLink, History, KeyRound, Laptop, Plus, Settings, ShieldAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ContinuityRail } from "@/components/continuity/ContinuityRail";
@@ -16,6 +16,10 @@ export function DashboardHomePage() {
     document,
     context,
     outbox,
+    conflicts,
+    syncState,
+    simulatedOffline,
+    browserOnline,
     remoteDevices,
     deviceId,
     user,
@@ -40,6 +44,48 @@ export function DashboardHomePage() {
 
   const otherDevices = remoteDevices.filter((d) => d.deviceId !== deviceId);
   const draftCount = Object.keys(context.drafts).length;
+  const isOffline = simulatedOffline || !browserOnline;
+
+  const connectionStatus = (() => {
+    if (conflicts.length > 0 || syncState === "conflict") {
+      return {
+        label: "Conflict detected",
+        detail: `${conflicts.length} revision conflict(s) require resolution before cloud sync can resume.`,
+        dot: "bg-[#F07178]",
+        badge: "text-[#F07178]",
+      };
+    }
+    if (isOffline) {
+      return {
+        label: "Offline",
+        detail: `Network disconnected${outbox.length > 0 ? ` · ${outbox.length} queued local change(s)` : " · local persistence active"}.`,
+        dot: "bg-[#EAB45B]",
+        badge: "text-[#EAB45B]",
+      };
+    }
+    if (outbox.length > 0 || syncState === "syncing") {
+      return {
+        label: syncState === "syncing" ? "Connecting" : "Pending changes",
+        detail: `${outbox.length} local change(s) queued for synchronization.`,
+        dot: "bg-[#EAB45B]",
+        badge: "text-[#EAB45B]",
+      };
+    }
+    if (!user || !isSupabaseConfigured) {
+      return {
+        label: "Local only",
+        detail: "Running in local-first mode. Sign in to sync revisions and context across devices.",
+        dot: "bg-[#A4ABB5]",
+        badge: "text-[#A4ABB5]",
+      };
+    }
+    return {
+      label: "Synced",
+      detail: `Cloud synchronized as ${user.email ?? "authenticated user"}.`,
+      dot: "bg-[#B8F34A]",
+      badge: "text-[#B8F34A]",
+    };
+  })();
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,25 +116,25 @@ export function DashboardHomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#F4F3EF]">
+    <div className="min-h-screen bg-[#090A0C] text-[#F5F7FA]">
       <ContinuityRail />
       <ResumeCard />
       <ReconstructionReport />
 
       <main className="mx-auto max-w-5xl px-4 py-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-mono-head text-2xl font-bold tracking-tight text-[#F4F3EF]">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="font-mono-head text-2xl font-bold tracking-tight text-[#F2F3F5]">
               Workspaces
             </h1>
-            <p className="text-xs text-[#9B9DA6]">
-              Resume any active workspace with its stage, uncommitted drafts, and pending queue intact.
+            <p className="text-xs text-[#A4ABB5]">
+              Resume any active workspace with its stage, uncommitted drafts and pending changes intact.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <TactileButton
               size="sm"
-              variant="secondary"
+              variant="primary"
               onClick={() => {
                 setJoining(false);
                 setCreating((v) => !v);
@@ -123,22 +169,24 @@ export function DashboardHomePage() {
           </div>
         </div>
 
-        {/* Auth & Cloud Connection Guard */}
-        {isSupabaseConfigured && !user && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#272932] bg-[#121317] px-4 py-3 text-xs">
-            <div className="flex items-center gap-2.5 text-[#9B9DA6]">
-              <Wifi className="h-4 w-4 text-[#E85D3F]" aria-hidden="true" />
-              <span>
-                Running in local-only mode. Sign in to sync revisions and context across laptops and tablets via Supabase.
-              </span>
-            </div>
+        {/* Single Connection Status Panel */}
+        <div className="silver-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs">
+          <div className="flex items-center gap-2.5 text-[#A4ABB5]">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${connectionStatus.dot}`} />
+            <span className={`font-semibold ${connectionStatus.badge}`}>
+              {connectionStatus.label}
+            </span>
+            <span className="text-[#777F8B]">·</span>
+            <span>{connectionStatus.detail}</span>
+          </div>
+          {isSupabaseConfigured && !user && (
             <Link to="/login">
-              <TactileButton size="sm" variant="primary">
+              <TactileButton size="sm" variant="secondary">
                 Sign in for Cloud Sync
               </TactileButton>
             </Link>
-          </div>
-        )}
+          )}
+        </div>
 
         {authExpiredOffline && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E59A2B]/40 bg-[#E59A2B]/10 px-4 py-3 text-xs text-[#F5C065]">
@@ -158,17 +206,17 @@ export function DashboardHomePage() {
         {creating && (
           <form
             onSubmit={handleCreate}
-            className="flex flex-wrap items-end gap-3 rounded-xl border border-[#393C48] bg-[#121317] p-4"
+            className="flex flex-wrap items-end gap-3 rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-4"
           >
             <label className="flex-1 min-w-[200px] text-xs">
-              <span className="mb-1 block text-[#9B9DA6]">Workspace title</span>
+              <span className="mb-1 block text-[#BFC6D1]">Workspace title</span>
               <input
                 type="text"
                 required
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="e.g., EMEA Retention Forecast"
-                className="w-full rounded-lg border border-[#272932] bg-[#18191F] px-3 py-2 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
+                className="w-full rounded-lg border border-[rgba(191,198,209,0.18)] bg-[#18191F] px-3 py-2 text-base sm:text-xs text-[#F5F7FA] focus:border-[#C65A35] focus:outline-none"
               />
             </label>
             <TactileButton type="submit" size="sm" variant="primary" disabled={busyCreate}>
@@ -189,17 +237,17 @@ export function DashboardHomePage() {
         {joining && (
           <form
             onSubmit={handleJoin}
-            className="flex flex-wrap items-end gap-3 rounded-xl border border-[#393C48] bg-[#121317] p-4"
+            className="flex flex-wrap items-end gap-3 rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-4"
           >
             <label className="flex-1 min-w-[200px] text-xs">
-              <span className="mb-1 block text-[#9B9DA6]">Collaborator invite code</span>
+              <span className="mb-1 block text-[#BFC6D1]">Collaborator invite code</span>
               <input
                 type="text"
                 required
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value)}
                 placeholder="e.g., A4B9C10E"
-                className="w-full rounded-lg border border-[#272932] bg-[#18191F] px-3 py-2 font-code uppercase text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
+                className="w-full rounded-lg border border-[rgba(191,198,209,0.18)] bg-[#18191F] px-3 py-2 font-code uppercase text-base sm:text-xs text-[#F5F7FA] focus:border-[#C65A35] focus:outline-none"
               />
             </label>
             <TactileButton type="submit" size="sm" variant="primary">
@@ -237,10 +285,10 @@ export function DashboardHomePage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="font-mono-head text-lg font-semibold text-[#F4F3EF]">
+                <h2 className="font-mono-head text-lg font-semibold text-[#F5F7FA]">
                   {document.title}
                 </h2>
-                <span className="rounded-full border border-[#393C48] bg-[#18191F] px-2.5 py-0.5 text-xs font-medium text-[#F4F3EF]">
+                <span className="rounded-full border border-[rgba(191,198,209,0.18)] bg-[#18191F] px-2.5 py-0.5 text-xs font-medium text-[#F5F7FA]">
                   Stage: {context.workflowStage}
                 </span>
                 {draftCount > 0 && (
@@ -250,7 +298,7 @@ export function DashboardHomePage() {
                 )}
               </div>
 
-              <p className="text-xs text-[#9B9DA6] tabular-nums">
+              <p className="text-xs text-[#BFC6D1] tabular-nums">
                 {document.widgets.length} widgets ·{" "}
                 {outbox.length > 0 ? `${outbox.length} queued local change(s)` : "Up to date"}
               </p>
@@ -284,7 +332,7 @@ export function DashboardHomePage() {
         {/* Additional Workspaces */}
         {availableWorkspaces.filter((w) => w.id !== workspaceId).length > 0 && (
           <section className="space-y-3">
-            <h2 className="font-mono-head text-xs font-semibold uppercase tracking-wider text-[#9B9DA6]">
+            <h2 className="font-mono-head text-xs font-semibold uppercase tracking-wider text-[#BFC6D1]">
               Other Workspaces
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -293,13 +341,13 @@ export function DashboardHomePage() {
                 .map((ws) => (
                   <div
                     key={ws.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[#272932] bg-[#121317] p-4"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-4"
                   >
                     <div className="min-w-0">
-                      <h3 className="truncate font-mono-head text-sm font-semibold text-[#F4F3EF]">
+                      <h3 className="truncate font-mono-head text-sm font-semibold text-[#F5F7FA]">
                         {ws.title}
                       </h3>
-                      <p className="mt-0.5 text-[11px] text-[#9B9DA6] tabular-nums">
+                      <p className="mt-0.5 text-[11px] text-[#BFC6D1] tabular-nums">
                         Local #{ws.localRevision} / Cloud #{ws.serverRevision}
                       </p>
                     </div>

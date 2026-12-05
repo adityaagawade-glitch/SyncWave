@@ -24,7 +24,7 @@ export function AnimatedMetric({
   prefix = "",
   suffix = "",
   data,
-  accentColor = "#F4F3EF",
+  accentColor = "#F5F7FA",
   subtitle,
 }: AnimatedMetricProps) {
   const gradId = useId();
@@ -73,7 +73,7 @@ export function AnimatedMetric({
           <span
             className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
               positive
-                ? "bg-emerald-500/15 text-emerald-300"
+                ? "bg-[#B8F34A]/15 text-[#B8F34A]"
                 : "bg-red-500/15 text-red-300"
             }`}
           >

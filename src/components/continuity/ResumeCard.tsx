@@ -38,14 +38,14 @@ export function ResumeCard() {
         transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
         className="mx-auto mt-3 max-w-[1600px] px-4"
       >
-        <div className="liquid-glass flex flex-col gap-3 rounded-2xl border-[#FF6B4A]/40 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
+        <div className="silver-glass flex flex-col gap-3.5 rounded-2xl p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                   resumePlan.selectedContextSyncedToCloud
-                    ? "bg-[#30A46C]/15 text-[#6CD4A0]"
-                    : "bg-[#E59A2B]/15 text-[#F5C065]"
+                    ? "bg-[#B8F34A]/12 text-[#B8F34A]"
+                    : "bg-[#EAB45B]/15 text-[#EAB45B]"
                 }`}
               >
                 {resumePlan.selectedContextSyncedToCloud ? (
@@ -60,58 +60,61 @@ export function ResumeCard() {
                   </>
                 )}
               </span>
-              <span className="text-xs text-[#9B9DA6]">
+              <span className="text-[11px] text-[#A4ABB5]">
                 From {sourceDevice}
               </span>
             </div>
 
-            <h2 className="font-mono-head text-sm font-semibold text-[#F4F3EF] text-balance">
-              You were editing &ldquo;{document.title}&rdquo; on {sourceDevice}, at the{" "}
-              <span className="text-[#E85D3F]">{context.workflowStage}</span> stage
-              {draftCount > 0 ? `, with ${draftCount} uncommitted draft(s).` : "."}
+            <h2 className="font-mono-head text-sm font-semibold text-[#F2F3F5] text-balance">
+              You were editing &ldquo;{document.title}&rdquo; on {sourceDevice}.
             </h2>
 
             <div className="flex flex-wrap gap-1.5 text-[11px]">
-              <span className="rounded border border-[#272932] bg-[#18191F] px-2 py-0.5 text-[#F4F3EF]">
+              <span className="rounded border border-[rgba(191,198,209,0.16)] bg-[#090A0C]/80 px-2 py-0.5 text-[#F2F3F5]">
                 Stage: {context.workflowStage}
               </span>
               {selectedWidget && (
-                <span className="rounded border border-[#272932] bg-[#18191F] px-2 py-0.5 text-[#F4F3EF]">
+                <span className="rounded border border-[rgba(191,198,209,0.16)] bg-[#090A0C]/80 px-2 py-0.5 text-[#F2F3F5]">
                   Widget: {selectedWidget.title}
                 </span>
               )}
               {filterRegion && filterRegion !== "All" && (
-                <span className="rounded border border-[#272932] bg-[#18191F] px-2 py-0.5 text-[#F4F3EF]">
+                <span className="rounded border border-[rgba(191,198,209,0.16)] bg-[#090A0C]/80 px-2 py-0.5 text-[#F2F3F5]">
                   Region: {filterRegion}
                 </span>
               )}
               {filterRange && filterRange !== "Q4 Full" && (
-                <span className="rounded border border-[#272932] bg-[#18191F] px-2 py-0.5 text-[#F4F3EF]">
+                <span className="rounded border border-[rgba(191,198,209,0.16)] bg-[#090A0C]/80 px-2 py-0.5 text-[#F2F3F5]">
                   Range: {filterRange}
                 </span>
               )}
               {context.formulaScratchpad?.expression && (
-                <span className="rounded border border-[#272932] bg-[#18191F] px-2 py-0.5 font-code text-[#6CD4A0]">
-                  fx: {context.formulaScratchpad.expression}
+                <span className="rounded border border-[rgba(191,198,209,0.16)] bg-[#090A0C]/80 px-2 py-0.5 font-code text-[#A4ABB5]">
+                  Formula: Preserved ({context.formulaScratchpad.expression})
+                </span>
+              )}
+              {draftCount > 0 && (
+                <span className="rounded border border-[rgba(191,198,209,0.16)] bg-[#090A0C]/80 px-2 py-0.5 text-[#EAB45B]">
+                  {draftCount} uncommitted draft(s)
                 </span>
               )}
             </div>
 
-            <p className="text-xs leading-relaxed text-[#9B9DA6] text-pretty">
+            <p className="text-xs leading-relaxed text-[#A4ABB5] text-pretty">
               {summaryParts.length > 0
                 ? summaryParts.join(" · ")
-                : "Previous working context is validated and ready to reconstruct."}
+                : "Your previous working context has been recovered. Your selected widget, formula and publishing progress are ready."}
             </p>
 
             {resumePlan.pendingElsewhere.length > 0 && (
-              <p className="inline-flex items-center gap-1.5 text-xs text-[#F5C065]">
+              <p className="inline-flex items-center gap-1.5 text-xs text-[#EAB45B]">
                 <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {resumePlan.pendingElsewhere[0].message}
               </p>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap shrink-0">
             <TactileButton
               variant="primary"
               size="sm"

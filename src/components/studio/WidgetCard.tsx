@@ -50,7 +50,7 @@ export function WidgetCard({
   const effectiveMetric = draft?.metric ?? widget.metric ?? "revenue";
   const effectiveGroupBy = draft?.groupBy ?? widget.groupBy ?? "region";
   const effectiveNote = draft?.noteText ?? widget.noteText ?? "";
-  const effectiveAccent = draft?.accentColor ?? widget.accentColor ?? "#F4F3EF";
+  const effectiveAccent = draft?.accentColor ?? widget.accentColor ?? "#F5F7FA";
   const hasDraft = Boolean(draft && Object.keys(draft).length > 0);
 
   const salesFiltered = BUNDLED_DATASETS.q4_sales.filter((row) => {
@@ -123,9 +123,9 @@ export function WidgetCard({
           Math.max(1, widget.w)
         )}`,
       }}
-      className={`group relative flex flex-col rounded-2xl border p-4 text-left transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B4A] ${
+      className={`group relative flex flex-col rounded-2xl border p-4 text-left transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C65A35] ${
         selected
-          ? "liquid-glass border-[#FF6B4A]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_16px_36px_-14px_rgba(255,107,74,0.22)]"
+          ? "liquid-glass border-[#C65A35]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_16px_36px_-14px_rgba(255,107,74,0.22)]"
           : "liquid-glass-surface hover:border-white/[0.16]"
       }`}
     >
@@ -135,7 +135,7 @@ export function WidgetCard({
             {!readOnly && (
               <GripVertical className="h-3.5 w-3.5 shrink-0 text-[#676973]" aria-hidden="true" />
             )}
-            <h3 className="truncate font-mono-head text-sm font-semibold text-[#F4F3EF]">
+            <h3 className="truncate font-mono-head text-sm font-semibold text-[#F5F7FA]">
               {effectiveTitle}
             </h3>
             {hasDraft && (
@@ -160,7 +160,7 @@ export function WidgetCard({
                 aria-label={`Move ${effectiveTitle} earlier`}
                 title="Move earlier"
                 onClick={onMoveUp}
-                className="rounded p-1 text-[#9B9DA6] hover:bg-[#20222A] hover:text-[#F4F3EF] cursor-pointer"
+                className="rounded p-1 text-[#BFC6D1] hover:bg-[#20222A] hover:text-[#F5F7FA] cursor-pointer"
               >
                 <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -171,7 +171,7 @@ export function WidgetCard({
                 aria-label={`Move ${effectiveTitle} later`}
                 title="Move later"
                 onClick={onMoveDown}
-                className="rounded p-1 text-[#9B9DA6] hover:bg-[#20222A] hover:text-[#F4F3EF] cursor-pointer"
+                className="rounded p-1 text-[#BFC6D1] hover:bg-[#20222A] hover:text-[#F5F7FA] cursor-pointer"
               >
                 <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -182,7 +182,7 @@ export function WidgetCard({
                 aria-label={`Shift column for ${effectiveTitle}`}
                 title="Cycle start column"
                 onClick={() => onNudgeColumn(widget.x >= 4 ? -widget.x : 2)}
-                className="rounded p-1 text-[#9B9DA6] hover:bg-[#20222A] hover:text-[#F4F3EF] cursor-pointer"
+                className="rounded p-1 text-[#BFC6D1] hover:bg-[#20222A] hover:text-[#F5F7FA] cursor-pointer"
               >
                 <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -193,7 +193,7 @@ export function WidgetCard({
                 aria-label={`Toggle span width for ${effectiveTitle}`}
                 title={widget.w >= 8 ? "Shrink width" : "Expand width"}
                 onClick={() => onResizeWidth(widget.w >= 8 ? 4 : Math.min(12, widget.w + 2))}
-                className="rounded p-1 text-[#9B9DA6] hover:bg-[#20222A] hover:text-[#F4F3EF] cursor-pointer"
+                className="rounded p-1 text-[#BFC6D1] hover:bg-[#20222A] hover:text-[#F5F7FA] cursor-pointer"
               >
                 {widget.w >= 8 ? (
                   <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -206,7 +206,7 @@ export function WidgetCard({
               type="button"
               aria-label={`Duplicate ${effectiveTitle}`}
               onClick={onDuplicate}
-              className="rounded p-1 text-[#9B9DA6] hover:bg-[#20222A] hover:text-[#F4F3EF] cursor-pointer"
+              className="rounded p-1 text-[#BFC6D1] hover:bg-[#20222A] hover:text-[#F5F7FA] cursor-pointer"
             >
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -214,7 +214,7 @@ export function WidgetCard({
               type="button"
               aria-label={`Delete ${effectiveTitle}`}
               onClick={onDelete}
-              className="rounded p-1 text-[#9B9DA6] hover:bg-[#E5484D]/20 hover:text-[#F58A8E] cursor-pointer"
+              className="rounded p-1 text-[#BFC6D1] hover:bg-[#E5484D]/20 hover:text-[#F58A8E] cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -243,16 +243,16 @@ export function WidgetCard({
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={aggregatedSales}>
               <CartesianGrid vertical={false} stroke="#20222A" />
-              <XAxis dataKey="name" stroke="#9B9DA6" fontSize={11} tickLine={false} axisLine={false} />
-              <YAxis stroke="#9B9DA6" fontSize={11} tickLine={false} axisLine={false} />
+              <XAxis dataKey="name" stroke="#BFC6D1" fontSize={11} tickLine={false} axisLine={false} />
+              <YAxis stroke="#BFC6D1" fontSize={11} tickLine={false} axisLine={false} />
               <Tooltip
                 cursor={{ fill: "rgba(255,255,255,0.04)" }}
                 contentStyle={{
-                  backgroundColor: "#121317",
-                  borderColor: "#393C48",
+                  backgroundColor: "#090A0C",
+                  borderColor: "rgba(191,198,209,0.18)",
                   borderRadius: "8px",
                   fontSize: "12px",
-                  color: "#F4F3EF",
+                  color: "#F5F7FA",
                 }}
               />
               <Bar dataKey="value" fill={effectiveAccent} radius={[3, 3, 0, 0]} />
@@ -266,15 +266,15 @@ export function WidgetCard({
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={aggregatedSales}>
               <CartesianGrid vertical={false} stroke="#20222A" />
-              <XAxis dataKey="name" stroke="#9B9DA6" fontSize={11} tickLine={false} axisLine={false} />
-              <YAxis stroke="#9B9DA6" fontSize={11} tickLine={false} axisLine={false} />
+              <XAxis dataKey="name" stroke="#BFC6D1" fontSize={11} tickLine={false} axisLine={false} />
+              <YAxis stroke="#BFC6D1" fontSize={11} tickLine={false} axisLine={false} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#121317",
-                  borderColor: "#393C48",
+                  backgroundColor: "#090A0C",
+                  borderColor: "rgba(191,198,209,0.18)",
                   borderRadius: "8px",
                   fontSize: "12px",
-                  color: "#F4F3EF",
+                  color: "#F5F7FA",
                 }}
               />
               <Line
@@ -294,7 +294,7 @@ export function WidgetCard({
           {effectiveDataset === "payment_status" ? (
             <table className="w-full text-left text-xs tabular-nums">
               <thead>
-                <tr className="border-b border-[#272932] text-[#9B9DA6]">
+                <tr className="border-b border-[rgba(191,198,209,0.18)] text-[#BFC6D1]">
                   <th className="py-1.5 pr-3 font-medium">Status</th>
                   <th className="py-1.5 pr-3 font-medium">Count</th>
                   <th className="py-1.5 font-medium">Amount</th>
@@ -302,7 +302,7 @@ export function WidgetCard({
               </thead>
               <tbody>
                 {BUNDLED_DATASETS.payment_status.map((row) => (
-                  <tr key={row.status} className="border-b border-[#1E2028] text-[#F4F3EF]">
+                  <tr key={row.status} className="border-b border-[#1E2028] text-[#F5F7FA]">
                     <td className="py-1.5 pr-3">{row.status}</td>
                     <td className="py-1.5 pr-3">{Math.round(row.count * segmentMultiplier)}</td>
                     <td className="py-1.5 font-code">${Math.round(row.amount * segmentMultiplier).toLocaleString()}</td>
@@ -313,7 +313,7 @@ export function WidgetCard({
           ) : effectiveDataset === "q4_sales" ? (
             <table className="w-full text-left text-xs tabular-nums">
               <thead>
-                <tr className="border-b border-[#272932] text-[#9B9DA6]">
+                <tr className="border-b border-[rgba(191,198,209,0.18)] text-[#BFC6D1]">
                   <th className="py-1.5 pr-3 font-medium">Region</th>
                   <th className="py-1.5 pr-3 font-medium">Month</th>
                   <th className="py-1.5 pr-3 font-medium">Revenue</th>
@@ -322,7 +322,7 @@ export function WidgetCard({
               </thead>
               <tbody>
                 {salesFiltered.slice(0, 6).map((row) => (
-                  <tr key={`${row.region}-${row.month}`} className="border-b border-[#1E2028] text-[#F4F3EF]">
+                  <tr key={`${row.region}-${row.month}`} className="border-b border-[#1E2028] text-[#F5F7FA]">
                     <td className="py-1.5 pr-3">{row.region}</td>
                     <td className="py-1.5 pr-3">{row.month}</td>
                     <td className="py-1.5 pr-3 font-code">${Math.round(row.revenue * segmentMultiplier).toLocaleString()}</td>
@@ -334,7 +334,7 @@ export function WidgetCard({
           ) : (
             <table className="w-full text-left text-xs tabular-nums">
               <thead>
-                <tr className="border-b border-[#272932] text-[#9B9DA6]">
+                <tr className="border-b border-[rgba(191,198,209,0.18)] text-[#BFC6D1]">
                   <th className="py-1.5 pr-3 font-medium">Category</th>
                   <th className="py-1.5 pr-3 font-medium">Open</th>
                   <th className="py-1.5 pr-3 font-medium">Resolved</th>
@@ -343,7 +343,7 @@ export function WidgetCard({
               </thead>
               <tbody>
                 {BUNDLED_DATASETS.support_tickets.map((row) => (
-                  <tr key={row.category} className="border-b border-[#1E2028] text-[#F4F3EF]">
+                  <tr key={row.category} className="border-b border-[#1E2028] text-[#F5F7FA]">
                     <td className="py-1.5 pr-3">{row.category}</td>
                     <td className="py-1.5 pr-3">{row.openCount}</td>
                     <td className="py-1.5 pr-3">{row.resolvedCount}</td>
@@ -357,7 +357,7 @@ export function WidgetCard({
       )}
 
       {effectiveType === "note" && (
-        <p className="text-xs leading-relaxed text-[#9B9DA6] whitespace-pre-wrap">
+        <p className="text-xs leading-relaxed text-[#BFC6D1] whitespace-pre-wrap">
           {effectiveNote}
         </p>
       )}

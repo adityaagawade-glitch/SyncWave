@@ -48,19 +48,19 @@ export function PublishWizard() {
   return (
     <section
       aria-label="Publish Wizard"
-      className="rounded-xl border border-[#272932] bg-[#121317] p-5"
+      className="rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-5"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-mono-head text-sm font-semibold text-[#F4F3EF]">
+          <h2 className="font-mono-head text-sm font-semibold text-[#F5F7FA]">
             Release Publisher (Step {step} of 4)
           </h2>
-          <p className="text-xs text-[#9B9DA6]">
+          <p className="text-xs text-[#BFC6D1]">
             Progress persists across devices so you can finish publishing without losing configuration answers.
           </p>
         </div>
         {doc.publishState.status === "published" && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#30A46C]/15 px-2.5 py-0.5 text-xs font-medium text-[#6CD4A0]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B8F34A]/15 px-2.5 py-0.5 text-xs font-medium text-[#6CD4A0]">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             Published ({doc.publishState.accessLevel ?? "workspace"})
           </span>
@@ -76,11 +76,11 @@ export function PublishWizard() {
             onClick={() => void updatePublishWizard(s.step)}
             className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
               step === s.step
-                ? "border-[#E85D3F]/65 bg-[#1D1E25] text-[#F4F3EF]"
-                : "border-[#272932] bg-[#0B0B0D] text-[#9B9DA6] hover:text-[#F4F3EF]"
+                ? "border-[#C65A35]/65 bg-[#1D1E25] text-[#F5F7FA]"
+                : "border-[rgba(191,198,209,0.18)] bg-[#090A0C] text-[#BFC6D1] hover:text-[#F5F7FA]"
             }`}
           >
-            <span className="block font-code text-[10px] text-[#E85D3F]">
+            <span className="block font-code text-[10px] text-[#C65A35]">
               Step {s.step}
             </span>
             <span className="font-medium">{s.label}</span>
@@ -89,17 +89,17 @@ export function PublishWizard() {
       </div>
 
       {/* Step Content */}
-      <div className="rounded-lg border border-[#272932] bg-[#0B0B0D] p-4 text-xs">
+      <div className="rounded-lg border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-4 text-xs">
         {step === 1 && (
           <div className="space-y-2">
-            <p className="text-[#F4F3EF]">
+            <p className="text-[#F5F7FA]">
               Dashboard <strong>{doc.title}</strong> contains{" "}
               <strong className="tabular-nums">{doc.widgets.length}</strong> widgets and{" "}
               <strong className="tabular-nums">{Object.keys(context.drafts).length}</strong>{" "}
               uncommitted draft(s).
             </p>
             <label className="block pt-1">
-              <span className="mb-1 block text-[#9B9DA6]">Release summary note</span>
+              <span className="mb-1 block text-[#BFC6D1]">Release summary note</span>
               <input
                 type="text"
                 value={wizard.answers.releaseNote ?? ""}
@@ -107,7 +107,7 @@ export function PublishWizard() {
                   void updatePublishWizard(1, { releaseNote: e.target.value })
                 }
                 placeholder="e.g., Q4 regional targets verified"
-                className="w-full rounded-md border border-[#272932] bg-[#18191F] px-2.5 py-1.5 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
+                className="w-full rounded-md border border-[rgba(191,198,209,0.18)] bg-[#18191F] px-2.5 py-1.5 text-base sm:text-xs text-[#F5F7FA] focus:border-[#C65A35] focus:outline-none"
               />
             </label>
           </div>
@@ -115,7 +115,7 @@ export function PublishWizard() {
 
         {step === 2 && (
           <div className="space-y-2">
-            <p className="text-[#F4F3EF]">
+            <p className="text-[#F5F7FA]">
               Datasets bound:{" "}
               {doc.datasets.map((d) => d.name).join(", ")}.
             </p>
@@ -134,7 +134,7 @@ export function PublishWizard() {
 
         {step === 3 && (
           <div className="space-y-2">
-            <span className="block text-[#9B9DA6]">Access level</span>
+            <span className="block text-[#BFC6D1]">Access level</span>
             <div className="flex flex-wrap gap-2">
               {(["private", "workspace", "link"] as const).map((lvl) => (
                 <button
@@ -143,8 +143,8 @@ export function PublishWizard() {
                   onClick={() => void updatePublishWizard(3, { accessLevel: lvl })}
                   className={`rounded-md border px-3 py-1.5 capitalize cursor-pointer ${
                     wizard.answers.accessLevel === lvl
-                      ? "border-[#E85D3F]/65 bg-[#E85D3F]/15 text-[#F4F3EF]"
-                      : "border-[#272932] bg-[#18191F] text-[#9B9DA6]"
+                      ? "border-[#C65A35]/65 bg-[#C65A35]/15 text-[#F5F7FA]"
+                      : "border-[rgba(191,198,209,0.18)] bg-[#18191F] text-[#BFC6D1]"
                   }`}
                 >
                   {lvl}
@@ -158,7 +158,7 @@ export function PublishWizard() {
           <div className="space-y-3">
             <p className="text-[#D8D7D1]">
               Publishing commits an idempotent revision and activates a clean read-only dashboard snapshot at{" "}
-              <code className="font-code text-[#F4F3EF]">/view/{workspaceId.slice(0, 8)}…</code>.
+              <code className="font-code text-[#F5F7FA]">/view/{workspaceId.slice(0, 8)}…</code>.
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <TactileButton

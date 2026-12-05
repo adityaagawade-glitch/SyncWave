@@ -1,582 +1,934 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Activity,
+  ArrowDown,
   ArrowRight,
   CheckCircle2,
-  CloudOff,
+  ChevronDown,
+  Database,
   GitMerge,
+  History,
   Laptop,
   Layers,
   Lock,
+  Menu,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Tablet,
-  Wifi,
+  WifiOff,
+  X,
 } from "lucide-react";
-import { motion } from "motion/react";
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ChordTabs } from "@/components/ui/ChordTabs";
-import { SyncWaveLogo } from "@/components/ui/SyncWaveLogo";
-import { TactileButton } from "@/components/ui/TactileButton";
-import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
+import { SyncWaveLogo } from "../../components/ui/SyncWaveLogo";
+import { DEMO_WORKSPACE_ID } from "../../engine/workspace-adapter/seed-data";
 
-type SpecimenPhase = "capture" | "offline" | "conflict" | "resume";
+const NAV_LINKS = [
+  { label: "Product", href: "#product" },
+  { label: "How It Works", href: "#how-it-works" },
+  { label: "Features", href: "#features" },
+  { label: "Security", href: "#security" },
+  { label: "FAQ", href: "#faq" },
+];
 
-const SPECIMEN_COPY: Record<
-  SpecimenPhase,
+const CAPABILITY_STRIP = [
+  { icon: Database, label: "LOCAL-FIRST PERSISTENCE" },
+  { icon: Laptop, label: "CROSS-DEVICE RECOVERY" },
+  { icon: Layers, label: "WORKFLOW CONTEXT" },
+  { icon: RefreshCw, label: "CONTROLLED SYNCHRONIZATION" },
+];
+
+const PROBLEM_CARDS = [
   {
-    device: string;
-    status: string;
-    dotColor: string;
-    badgeTone: string;
-    headline: string;
-    stateRows: { label: string; value: string }[];
-  }
-> = {
-  capture: {
-    device: "Laptop A · Chrome",
-    status: "Captured locally <4ms",
-    dotColor: "#2DD4BF",
-    badgeTone: "border-[#2DD4BF]/35 bg-[#2DD4BF]/12 text-[#7CEEE0]",
-    headline: "Capturing 8 live operational dimensions without revision spam",
-    stateRows: [
-      { label: "Workflow Stage", value: "Publish · Step 3 of 4" },
-      { label: "Active Selection", value: "Q4 Gross Revenue KPI · Style tab" },
-      { label: "Uncommitted Draft", value: "Title & Accent buffered in Context" },
-      { label: "AST Scratchpad", value: "(revenue - target) / target * 100 = +8.5%" },
-    ],
+    num: "01",
+    title: "INTERRUPTED SESSIONS",
+    body: "A browser crash, unexpected shutdown or lost connection shouldn't force you to reconstruct your progress manually.",
   },
-  offline: {
-    device: "Laptop A · Connection Dropped",
-    status: "Auto-sensed offline · Outbox queued",
-    dotColor: "#F5A623",
-    badgeTone: "border-[#F5A623]/40 bg-[#F5A623]/12 text-[#F8CA74]",
-    headline: "Active reachability sensor shifts seamlessly to IndexedDB buffering",
-    stateRows: [
-      { label: "Reachability Probe", value: "Auto-detected timeout in background" },
-      { label: "Document Outbox", value: "Coalesced commit + immutable operationId" },
-      { label: "Crash Protection", value: "Flushes automatically on tab hide" },
-      { label: "Reconnect Sync", value: "Drains FIFO via cross-tab leader lock" },
-    ],
-  },
-  conflict: {
-    device: "PostgreSQL RPC · Revision Guard",
-    status: "3-Way Auto-Merge Ready",
-    dotColor: "#FF6B4A",
-    badgeTone: "border-[#FF6B4A]/40 bg-[#FF6B4A]/15 text-[#FFA08B]",
-    headline: "Stale expected_revision caught server-side—zero silent overwrites",
-    stateRows: [
-      { label: "Row Serialization", value: "PostgreSQL FOR UPDATE lock" },
-      { label: "Base vs Cloud", value: "Expected rev #2 vs Server rev #3" },
-      { label: "Field Diff Merge", value: "Disjoint widgets merged cleanly" },
-      { label: "Idempotency", value: "Retries deduplicated by operationId" },
-    ],
-  },
-  resume: {
-    device: "Tablet B · Cross-Device Handoff",
-    status: "Reconstructed & Adapted",
-    dotColor: "#A594F9",
-    badgeTone: "border-[#A594F9]/40 bg-[#A594F9]/15 text-[#CEC4FC]",
-    headline: "“You were editing Q4 Revenue Overview on Laptop A, at Publish Step 3.”",
-    stateRows: [
-      { label: "Viewport Adaptation", value: "Side inspector adapted to bottom sheet" },
-      { label: "Filters Restored", value: "Region: Europe · Segment: Enterprise" },
-      { label: "Role Guard", value: "Server role verified before mutations" },
-      { label: "Audit Trail", value: "Full Reconstruction Report generated" },
-    ],
-  },
-};
-
-const CAPABILITIES = [
   {
+    num: "02",
+    title: "SWITCHING DEVICES",
+    body: "Moving from a laptop to a tablet shouldn't mean reopening everything and rebuilding your workspace.",
+  },
+  {
+    num: "03",
+    title: "LOST WORKING CONTEXT",
+    body: "Saved files rarely preserve selected components, temporary calculations, unfinished drafts and workflow progress.",
+  },
+];
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    num: "01",
+    label: "CAPTURE",
+    title: "Context captured as you work",
+    body: "Preserve workspace, route, selected component, drafts, calculations and workflow stage locally in IndexedDB.",
+  },
+  {
+    num: "02",
+    label: "SYNCHRONIZE",
+    title: "Local-first, cloud-aligned",
+    body: "Changes are saved locally first and synchronized with the cloud when connectivity is available. Pending operations remain preserved until synchronization succeeds.",
+  },
+  {
+    num: "03",
+    label: "RESTORE",
+    title: "Resume on any device",
+    body: "Return on another device and reconstruct your previous working session, workflow stage and relevant interface context.",
+  },
+];
+
+const FEATURES = [
+  {
+    num: "01",
+    icon: Layers,
+    title: "CONTEXT AWARENESS",
+    body: "Preserve the state behind your workspace, not just its saved content.",
+  },
+  {
+    num: "02",
+    icon: Laptop,
+    title: "CROSS-DEVICE RECOVERY",
+    body: "Continue unfinished workflows across independently authenticated devices.",
+  },
+  {
+    num: "03",
+    icon: WifiOff,
+    title: "OFFLINE CONTINUITY",
+    body: "Preserve local changes when connectivity disappears and synchronize when it returns.",
+  },
+  {
+    num: "04",
     icon: Activity,
-    accent: "#FF6B4A",
-    title: "Complete Operational State Capture",
-    body: "Preserves UI zoom and pan, selected widgets, inspector tab, uncommitted field drafts, filter chips, safe formula scratchpads, permissions, and unfinished workflows.",
+    title: "INTELLIGENT RESTORATION",
+    body: "Reconstruct the active stage, selected components, drafts and relevant interface state.",
   },
   {
-    icon: Wifi,
-    accent: "#2DD4BF",
-    title: "Automatic Network Sensing & Transition",
-    body: "Continuously probes real endpoint reachability in the background—automatically queueing work locally when connectivity drops and draining smoothly on recovery.",
+    num: "05",
+    icon: History,
+    title: "REVISION HISTORY",
+    body: "Keep track of committed workspace changes and provide recovery points.",
   },
   {
+    num: "06",
     icon: GitMerge,
-    accent: "#F5A623",
-    title: "Conflict-Safe Revision Sync",
-    body: "Atomic PostgreSQL row locks detect stale bases before committing, letting teams auto-merge non-overlapping edits or compare divergent paths field by field.",
+    title: "CONFLICT RESOLUTION",
+    body: "Identify competing changes and preserve alternatives instead of silently overwriting work.",
   },
+];
+
+const TIMELINE_STEPS = [
+  { step: "1", title: "Start editing on Laptop", kind: "local" as const },
+  { step: "2", title: "Lose internet connectivity", kind: "local" as const },
+  { step: "3", title: "Continue making changes locally", kind: "local" as const },
+  { step: "4", title: "Restart browser or experience interruption", kind: "local" as const },
+  { step: "5", title: "Recover local work from IndexedDB", kind: "local" as const },
+  { step: "6", title: "Reconnect and synchronize outbox", kind: "cloud" as const },
+  { step: "7", title: "Open another authenticated device", kind: "cloud" as const },
+  { step: "8", title: "Reconstruct latest synchronized workflow", kind: "cloud" as const },
+];
+
+const SECURITY_CARDS = [
   {
-    icon: Tablet,
-    accent: "#A594F9",
-    title: "Instant Cross-Device Handoff & QR",
-    body: "Open a workspace on another device via synced account or QR link. SyncWave adapts desktop panels into touch bottom sheets and reconstructs your exact step.",
-  },
-  {
-    icon: RefreshCw,
-    accent: "#2DD4BF",
-    title: "Unfinished Workflow Restoration",
-    body: "Pick up multi-step wizards, what-if math calculations, and bounded undo stacks right where you paused—paired with an explicit Reconstruction Report.",
+    icon: Lock,
+    title: "ACCOUNT-BASED ACCESS",
+    body: "Working sessions are associated with authenticated identities.",
   },
   {
     icon: ShieldCheck,
-    accent: "#FF6B4A",
-    title: "Collaborative RBAC & Published Views",
-    body: "Share workspaces via 8-character invite codes with Owner, Editor, or Viewer enforcement, and publish immutable analytics snapshots to live read-only links.",
+    title: "WORKSPACE PERMISSIONS",
+    body: "Differentiate owners, editors and viewers.",
+  },
+  {
+    icon: SlidersHorizontal,
+    title: "CONTROLLED SYNCHRONIZATION",
+    body: "Preserve local changes and synchronize through authorized operations.",
   },
 ];
 
-const CAPTURED_STATES = [
-  { name: "UI Position", detail: "Zoom scale, drafting pan coordinates, and semantic widget anchor" },
-  { name: "Unsaved Work", detail: "Live inspector draft overrides kept safely outside committed versions" },
-  { name: "Workflow Stage", detail: "Active Data, Layout, Style, Review, or Publish stage indicator" },
-  { name: "Selected Components", detail: "Focused widget IDs and active inspector tab across reloads" },
-  { name: "Temp Calculations", detail: "AST-evaluated formula scratchpad & inputs (zero eval/Function)" },
-  { name: "Navigation State", detail: "Region, date range, segment, dataset, and search query filters" },
-  { name: "Permissions", detail: "Authoritative Supabase role gating while protecting offline drafts" },
-  { name: "Partial Actions", detail: "4-step Release Publisher wizard answers, step index, and undo buffer" },
+const FAQS = [
+  {
+    q: "What is SyncWave?",
+    a: "SyncWave is a cross-device workflow continuity platform designed to preserve working context and help reconstruct unfinished sessions.",
+  },
+  {
+    q: "How is SyncWave different from autosave?",
+    a: "Autosave preserves document changes. SyncWave also aims to preserve the working context behind the document, including workflow stage, selections and unfinished tasks.",
+  },
+  {
+    q: "Does SyncWave work offline?",
+    a: "SyncWave preserves supported changes locally while offline and queues them for synchronization when connectivity returns.",
+  },
+  {
+    q: "Can I switch between laptop and tablet?",
+    a: "Yes. Independently authenticated devices can retrieve the latest synchronized workspace and restore its supported working context.",
+  },
+  {
+    q: "What happens when two devices edit the same workspace?",
+    a: "SyncWave detects conflicting revisions and preserves competing changes for resolution instead of silently overwriting them.",
+  },
+  {
+    q: "Does SyncWave transfer my login session between devices?",
+    a: "No. Each device independently authenticates with the user's account.",
+  },
 ];
 
 export function LandingPage() {
-  const [phase, setPhase] = useState<SpecimenPhase>("capture");
-  const specimen = SPECIMEN_COPY[phase];
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeNav, setActiveNav] = useState<string>("#product");
+  const [bannerRestored, setBannerRestored] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const headerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      if (mobileMenuOpen && headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileMenuOpen]);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#0B0C10] text-[#F4F3EF]">
-      {/* Subtle atmospheric mineral luminosity behind Liquid Glass */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 h-[540px] w-[960px] -translate-x-1/2 opacity-40 blur-[120px]"
-        style={{
-          background:
-            "radial-gradient(circle at 28% 40%, rgba(255, 107, 74, 0.24), transparent 55%), radial-gradient(circle at 72% 55%, rgba(45, 212, 191, 0.2), transparent 55%), radial-gradient(circle at 52% 20%, rgba(165, 148, 249, 0.16), transparent 50%)",
-        }}
-      />
+    <div className="min-h-screen bg-[#090A0C] text-[#F2F3F5]">
+      {/* Public Website Sticky Navbar — 72px */}
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-40 h-[72px] border-b border-[rgba(191,198,209,0.16)] bg-[#090A0C]/90 backdrop-blur-xl"
+      >
+        <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between px-4 sm:px-6">
+          <a href="#" className="flex items-center focus-visible:outline-none">
+            <SyncWaveLogo size="md" showWordmark />
+          </a>
 
-      {/* Sticky Liquid-Glass Floating Nav */}
-      <header className="sticky top-0 z-40 px-4 pt-3 sm:px-6">
-        <div className="liquid-glass mx-auto flex max-w-6xl items-center justify-between rounded-2xl px-4 py-2.5 sm:px-5">
-          <Link to="/" className="hover:opacity-90 transition-opacity">
-            <SyncWaveLogo size="md" />
-          </Link>
-
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6 text-xs font-medium text-[#A1A4B0]">
-            <a href="#workflow-story" className="hover:text-[#F4F3EF] transition-colors">
-              How It Works
-            </a>
-            <a href="#capabilities" className="hover:text-[#F4F3EF] transition-colors">
-              Capabilities
-            </a>
-            <a href="#architecture" className="hover:text-[#F4F3EF] transition-colors">
-              Architecture
-            </a>
-            <Link to="/app" className="hover:text-[#F4F3EF] transition-colors">
-              Workspaces
-            </Link>
+          <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">
+            {NAV_LINKS.map((item) => {
+              const isActive = activeNav === item.href;
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setActiveNav(item.href)}
+                  className={`relative py-1 text-sm font-medium transition-colors ${
+                    isActive ? "text-[#F2F3F5]" : "text-[#A4ABB5] hover:text-[#F2F3F5]"
+                  }`}
+                >
+                  {item.label}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-[#C65A35]"
+                    />
+                  )}
+                </a>
+              );
+            })}
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-5 lg:flex">
             <Link
               to="/login"
-              className="text-xs font-medium text-[#A1A4B0] hover:text-[#F4F3EF] transition-colors"
+              className="text-sm font-medium text-[#A4ABB5] transition-colors hover:text-[#F2F3F5]"
             >
-              Sign in
+              Sign In
             </Link>
-            <Link to={`/app/w/${DEMO_WORKSPACE_ID}`}>
-              <TactileButton variant="primary" size="sm">
-                Launch Studio
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </TactileButton>
+            <Link
+              to="/app"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#C65A35] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#D46B47]"
+            >
+              Launch App
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
+
+          <button
+            type="button"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[rgba(191,198,209,0.16)] bg-[rgba(191,198,209,0.055)] text-[#F2F3F5] lg:hidden"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
+
+        {/* Responsive Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div className="glass-popover border-t border-[rgba(191,198,209,0.16)] px-4 py-4 lg:hidden">
+            <nav className="flex flex-col gap-2">
+              {NAV_LINKS.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => {
+                    setActiveNav(item.href);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="rounded-xl px-3 py-2.5 text-sm font-medium text-[#A4ABB5] hover:bg-[rgba(191,198,209,0.06)] hover:text-[#F2F3F5]"
+                >
+                  {item.label}
+                </a>
+              ))}
+              <div className="mt-2 flex flex-col gap-2.5 border-t border-[rgba(191,198,209,0.16)] pt-3">
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2 text-center text-sm font-medium text-[#A4ABB5] hover:text-[#F2F3F5]"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/app"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#C65A35] px-4 py-2.5 text-sm font-semibold text-white"
+                >
+                  Launch App
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </nav>
+          </div>
+        )}
       </header>
 
-      <main className="relative z-10 mx-auto max-w-6xl px-6 pt-14 pb-20 space-y-24 lg:pt-20">
-        {/* Hero Section */}
-        <section className="grid grid-cols-1 gap-12 lg:grid-cols-[1.06fr_0.94fr] lg:items-center">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-            className="space-y-6"
-          >
-            <div className="liquid-glass-pill inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs text-[#E4E3DE]">
-              <Sparkles className="h-3.5 w-3.5 text-[#FF6B4A]" aria-hidden="true" />
-              <span>Continuous Operational Memory Across Every Device</span>
-            </div>
+      <main>
+        {/* Two-Column Hero Section (45% / 55%) */}
+        <section className="px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:pb-24 lg:pt-20">
+          <div className="mx-auto grid max-w-[1240px] items-center gap-12 lg:grid-cols-[0.88fr_1.12fr]">
+            {/* LEFT: 45% Content */}
+            <div>
+              <p className="silver-glass-pill mb-5 inline-flex items-center rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#A4ABB5]">
+                CROSS-DEVICE WORKFLOW CONTINUITY
+              </p>
 
-            <h1 className="font-mono-head text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-[#F4F3EF] sm:text-[54px] text-balance">
-              Websites save forms. SyncWave resumes the work itself.
-            </h1>
+              <h1 className="max-w-xl text-4xl font-bold tracking-tight text-[#F2F3F5] sm:text-5xl sm:leading-[1.08]">
+                Your work shouldn&apos;t restart when your device does.
+              </h1>
 
-            <p className="max-w-[56ch] text-base leading-[1.68] text-[#A1A4B0] text-pretty">
-              Modern web tools shatter your concentration whenever laptops switch, Wi-Fi drops mid-edit, or tabs crash. SyncWave separates raw document data from live working context—capturing drafts, stages, math, filters, and layouts so every session picks up verbatim where you paused.
-            </p>
+              <p className="mt-5 max-w-lg text-base leading-relaxed text-[#A4ABB5]">
+                SyncWave remembers where you were, what you were doing and what was unfinished — so
+                you can continue your workflow across devices without starting over.
+              </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link to={`/app/w/${DEMO_WORKSPACE_ID}`}>
-                <TactileButton variant="primary" size="lg">
-                  Open Analytics Studio
+              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                <Link
+                  to="/app"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#C65A35] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D46B47] sm:w-auto"
+                >
+                  Launch SyncWave
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </TactileButton>
-              </Link>
-              <Link to="/signup">
-                <TactileButton variant="secondary" size="lg">
-                  Create Free Account
-                </TactileButton>
-              </Link>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-[#A1A4B0]">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#2DD4BF]" aria-hidden="true" />
-                Supabase Auth &amp; RLS
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#FF6B4A]" aria-hidden="true" />
-                Auto Offline Queuing
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#A594F9]" aria-hidden="true" />
-                IndexedDB Local-First
-              </span>
-            </div>
-          </motion.div>
-
-          {/* Liquid Glass Interactive Operational Simulator */}
-          <motion.div
-            initial={{ opacity: 0, y: 14, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.08, ease: [0.23, 1, 0.32, 1] }}
-            className="liquid-glass rounded-3xl p-5 sm:p-6"
-          >
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span
-                  className="h-2.5 w-2.5 rounded-full transition-colors duration-200"
-                  style={{ backgroundColor: specimen.dotColor }}
-                />
-                <span className="font-mono-head text-xs font-semibold text-[#F4F3EF]">
-                  Operational Continuity Feed
-                </span>
-              </div>
-              <span className="text-[11px] text-[#A1A4B0]">Interactive Preview</span>
-            </div>
-
-            <ChordTabs<SpecimenPhase>
-              ariaLabel="State continuity lifecycle stages"
-              value={phase}
-              onValueChange={setPhase}
-              items={[
-                { value: "capture", label: "Capture" },
-                { value: "offline", label: "Offline" },
-                { value: "conflict", label: "Conflict" },
-                { value: "resume", label: "Resume" },
-              ]}
-            />
-
-            <motion.div
-              key={phase}
-              initial={{ opacity: 0.25, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-              className="liquid-glass-surface mt-4 space-y-3 rounded-2xl p-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F4F3EF]">
-                  {phase === "capture" ? (
-                    <Laptop className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
-                  ) : phase === "offline" ? (
-                    <CloudOff className="h-3.5 w-3.5 text-[#F5A623]" aria-hidden="true" />
-                  ) : phase === "conflict" ? (
-                    <GitMerge className="h-3.5 w-3.5 text-[#FF6B4A]" aria-hidden="true" />
-                  ) : (
-                    <Tablet className="h-3.5 w-3.5 text-[#A594F9]" aria-hidden="true" />
-                  )}
-                  {specimen.device}
-                </span>
-                <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium tabular-nums ${specimen.badgeTone}`}>
-                  {specimen.status}
-                </span>
+                </Link>
+                <a
+                  href="#how-it-works"
+                  className="silver-glass inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-medium text-[#F2F3F5] transition-colors hover:bg-[rgba(191,198,209,0.10)] sm:w-auto"
+                >
+                  Explore how it works
+                  <ArrowDown className="h-4 w-4 text-[#A4ABB5]" aria-hidden="true" />
+                </a>
               </div>
 
-              <p className="font-mono-head text-xs font-semibold leading-snug text-[#F4F3EF]">
-                {specimen.headline}
+              <p className="mt-5 text-xs font-medium text-[#777F8B]">
+                Capture your progress. Preserve your context. Resume anywhere.
               </p>
+            </div>
 
-              <dl className="divide-y divide-white/[0.07] text-xs">
-                {specimen.stateRows.map((row) => (
-                  <div key={row.label} className="flex items-baseline justify-between gap-3 py-2">
-                    <dt className="text-[#A1A4B0] shrink-0">{row.label}</dt>
-                    <dd className="text-right font-code text-[11px] text-[#F4F3EF] tabular-nums">
-                      {row.value}
-                    </dd>
+            {/* RIGHT: 55% Connected Laptop & Tablet Preview */}
+            <div className="silver-glass-elevated rounded-2xl p-5 sm:p-6">
+              <div className="grid gap-4 md:grid-cols-2">
+                {/* Laptop Card */}
+                <div className="silver-glass rounded-xl p-4">
+                  <div className="mb-3 flex items-center justify-between border-b border-[rgba(191,198,209,0.14)] pb-2.5">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F2F3F5]">
+                      <Laptop className="h-3.5 w-3.5 text-[#A4ABB5]" aria-hidden="true" />
+                      Laptop Editor
+                    </span>
+                    <span className="rounded bg-[#C65A35]/20 px-2 py-0.5 text-[10px] font-semibold text-[#C65A35]">
+                      Data stage
+                    </span>
                   </div>
-                ))}
-              </dl>
-            </motion.div>
-          </motion.div>
+                  <p className="text-[11px] text-[#777F8B]">Workspace</p>
+                  <p className="text-sm font-semibold text-[#F2F3F5]">Q4 Revenue Overview</p>
+
+                  <div className="mt-3 rounded-lg border border-[#C65A35]/45 bg-[#090A0C] p-3">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-[#A4ABB5]">Selected widget</span>
+                      <span className="font-medium text-[#C65A35]">Revenue by Region</span>
+                    </div>
+                    <p className="mt-2 font-mono text-[11px] text-[#F2F3F5]">
+                      =SUM(EMEA_Q4, APAC_Q4) * 1.12
+                    </p>
+                    <p className="mt-1 text-[10px] text-[#777F8B]">
+                      Unsaved formula · Workspace editor
+                    </p>
+                  </div>
+                </div>
+
+                {/* Tablet Card */}
+                <div className="silver-glass rounded-xl p-4">
+                  <div className="mb-3 flex items-center justify-between border-b border-[rgba(191,198,209,0.14)] pb-2.5">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F2F3F5]">
+                      <Tablet className="h-3.5 w-3.5 text-[#A4ABB5]" aria-hidden="true" />
+                      Tablet Session
+                    </span>
+                    <span className="rounded bg-[#B8F34A]/15 px-2 py-0.5 text-[10px] font-semibold text-[#B8F34A]">
+                      Data stage
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#777F8B]">Same Dashboard</p>
+                  <p className="text-sm font-semibold text-[#F2F3F5]">Q4 Revenue Overview</p>
+
+                  <div className="mt-3 rounded-lg border border-[rgba(191,198,209,0.16)] bg-[#090A0C] p-3">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-[#A4ABB5]">Restored component</span>
+                      <span className="font-medium text-[#F2F3F5]">Revenue by Region</span>
+                    </div>
+                    <p className="mt-2 font-mono text-[11px] text-[#F2F3F5]">
+                      =SUM(EMEA_Q4, APAC_Q4) * 1.12
+                    </p>
+                    <p className="mt-1 text-[10px] text-[#B8F34A]">
+                      Recovered formula · Restored progress
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Burnt Orange & Silver connection bar */}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(191,198,209,0.16)] bg-[#090A0C] px-4 py-2.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="h-1.5 w-10 rounded-full bg-gradient-to-r from-[#BFC6D1] to-[#C65A35]" />
+                  <span className="text-xs text-[#A4ABB5]">Context &amp; draft synchronized</span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B8F34A]">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Workspace successfully restored
+                </span>
+              </div>
+            </div>
+          </div>
         </section>
 
-        {/* Real-World Interruption Walkthrough */}
-        <section id="workflow-story" className="space-y-8">
-          <div className="max-w-2xl space-y-2.5">
-            <h2 className="font-mono-head text-2xl font-bold tracking-tight text-[#F4F3EF] sm:text-3xl text-balance">
-              One continuous session across laptop, tunnel outage, and tablet
-            </h2>
-            <p className="text-sm leading-relaxed text-[#A1A4B0]">
-              SyncWave tracks intent—not just finished database records—so leaving a task half-done never forces you to rebuild your mental context from scratch.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="liquid-glass-surface rounded-2xl p-6 space-y-3 transition-transform duration-200 hover:-translate-y-0.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-code text-[#2DD4BF]">Step 1 · Desk Laptop</span>
-                <Laptop className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
-              </div>
-              <h3 className="font-mono-head text-base font-semibold text-[#F4F3EF]">
-                Design mid-flow in Studio
-              </h3>
-              <p className="text-xs leading-relaxed text-[#A1A4B0]">
-                Filter Q4 metrics by Europe, draft a new widget title in the inspector, evaluate revenue variance in Formula Scratchpad, and advance Release Publisher to Step 3.
-              </p>
-            </div>
-
-            <div className="liquid-glass-surface rounded-2xl p-6 space-y-3 transition-transform duration-200 hover:-translate-y-0.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-code text-[#F5A623]">Step 2 · Network Drops</span>
-                <CloudOff className="h-4 w-4 text-[#F5A623]" aria-hidden="true" />
-              </div>
-              <h3 className="font-mono-head text-base font-semibold text-[#F4F3EF]">
-                Auto-sensed offline queue
-              </h3>
-              <p className="text-xs leading-relaxed text-[#A1A4B0]">
-                Active reachability probing catches silent connection drops within seconds, buffers your context updates locally, and locks mutations safely until online recovery.
-              </p>
-            </div>
-
-            <div className="liquid-glass-surface rounded-2xl p-6 space-y-3 transition-transform duration-200 hover:-translate-y-0.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-code text-[#FF6B4A]">Step 3 · Tablet Handoff</span>
-                <Tablet className="h-4 w-4 text-[#FF6B4A]" aria-hidden="true" />
-              </div>
-              <h3 className="font-mono-head text-base font-semibold text-[#F4F3EF]">
-                Resume with zero guesswork
-              </h3>
-              <p className="text-xs leading-relaxed text-[#A1A4B0]">
-                Open your account or scan the QR handoff link on tablet. SyncWave reconstructs your drafts, adapts panels to a bottom sheet, and explains every decision transparently.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Core Capabilities Matrix */}
-        <section id="capabilities" className="border-t border-white/[0.08] pt-16 space-y-10">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="max-w-xl space-y-2">
-              <h2 className="font-mono-head text-2xl font-bold tracking-tight text-[#F4F3EF] sm:text-3xl">
-                Built for resilient multi-device software
-              </h2>
-              <p className="text-sm leading-relaxed text-[#A1A4B0]">
-                Six production continuity guarantees unified under one local-first and cloud-synchronized engine.
-              </p>
-            </div>
-            <Link to={`/app/w/${DEMO_WORKSPACE_ID}`} className="text-xs font-medium text-[#FF6B4A] hover:underline">
-              Explore Studio Controls →
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {CAPABILITIES.map((cap) => {
-              const Icon = cap.icon;
+        {/* Trust / Capability Strip */}
+        <section className="border-y border-[rgba(191,198,209,0.14)] bg-[#090A0C] px-4 py-5 sm:px-6">
+          <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-4 md:grid-cols-4 md:divide-x md:divide-[rgba(191,198,209,0.16)]">
+            {CAPABILITY_STRIP.map((item) => {
+              const Icon = item.icon;
               return (
                 <div
-                  key={cap.title}
-                  className="liquid-glass-surface rounded-2xl p-5 space-y-2.5 transition-colors duration-200 hover:border-white/[0.18]"
+                  key={item.label}
+                  className="flex items-center justify-center gap-2.5 px-3 py-1 text-center"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.04]"
-                      style={{ color: cap.accent }}
-                    >
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                    <h3 className="font-mono-head text-sm font-semibold text-[#F4F3EF]">
-                      {cap.title}
-                    </h3>
-                  </div>
-                  <p className="text-xs leading-relaxed text-[#A1A4B0]">
-                    {cap.body}
-                  </p>
+                  <Icon className="h-4 w-4 shrink-0 text-[#A4ABB5]" aria-hidden="true" />
+                  <span className="text-[11px] font-semibold tracking-[0.12em] text-[#A4ABB5]">
+                    {item.label}
+                  </span>
                 </div>
               );
             })}
           </div>
         </section>
 
-        {/* Architecture & 8 Operational Dimensions */}
-        <section id="architecture" className="grid grid-cols-1 gap-8 border-t border-white/[0.08] pt-16 lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="space-y-5">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#2DD4BF]">
-              <Layers className="h-4 w-4" aria-hidden="true" />
-              <span>Three Isolated State Layers</span>
+        {/* Problem Section */}
+        <section id="problem" className="px-4 py-20 sm:px-6">
+          <div className="mx-auto max-w-[1240px]">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C65A35]">
+                THE PROBLEM
+              </p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#F2F3F5] sm:text-4xl">
+                Your work is more than the files you save.
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-[#A4ABB5]">
+                Modern applications remember documents, but often forget the context behind them.
+              </p>
             </div>
-            <h2 className="font-mono-head text-2xl font-bold tracking-tight text-[#F4F3EF]">
-              Why context never pollutes document history
-            </h2>
-            <p className="text-sm leading-relaxed text-[#A1A4B0]">
-              Clicking a chart, typing an unsubmitted draft, or changing viewport pan never inflates your workspace revision log. Only intentional commits enter PostgreSQL through optimistic revision locks.
-            </p>
 
-            <div className="liquid-glass-surface divide-y divide-white/[0.07] rounded-2xl px-5 text-xs">
-              <div className="grid grid-cols-[130px_1fr] gap-4 py-4">
-                <span className="font-mono-head font-semibold text-[#2DD4BF]">Document Layer</span>
-                <span className="text-[#A1A4B0]">
-                  Committed widgets, layout grid coordinates, and published analytics snapshots versioned atomically in Supabase via <code className="font-code text-[#F4F3EF]">commit_workspace_revision</code>.
-                </span>
-              </div>
-              <div className="grid grid-cols-[130px_1fr] gap-4 py-4">
-                <span className="font-mono-head font-semibold text-[#A594F9]">Context Layer</span>
-                <span className="text-[#A1A4B0]">
-                  Per-device workflow stage, widget focus, draft overrides, filters, AST math, and wizard step synced monotonically by device sequence.
-                </span>
-              </div>
-              <div className="grid grid-cols-[130px_1fr] gap-4 py-4">
-                <span className="font-mono-head font-semibold text-[#FF6B4A]">Outbox &amp; Merge</span>
-                <span className="text-[#A1A4B0]">
-                  Transactional mutation queue with idempotent keys, multi-tab leader locking, and deterministic three-way field resolution.
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="liquid-glass rounded-2xl p-6 space-y-4">
-            <h3 className="font-mono-head text-sm font-semibold text-[#F4F3EF]">
-              8 Operational Dimensions SyncWave Reconstructs
-            </h3>
-            <ul className="divide-y divide-white/[0.07] text-xs">
-              {CAPTURED_STATES.map((item) => (
-                <li key={item.name} className="flex items-start justify-between gap-4 py-2.5">
-                  <span className="font-medium text-[#F4F3EF] shrink-0">{item.name}</span>
-                  <span className="text-right text-[#A1A4B0]">{item.detail}</span>
-                </li>
+            <div className="mt-10 grid gap-5 md:grid-cols-3">
+              {PROBLEM_CARDS.map((card) => (
+                <div key={card.num} className="silver-glass rounded-2xl p-6">
+                  <span className="font-mono text-xs font-semibold text-[#C65A35]">
+                    {card.num}
+                  </span>
+                  <h3 className="mt-3 text-sm font-semibold tracking-wider text-[#F2F3F5]">
+                    {card.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#A4ABB5]">{card.body}</p>
+                </div>
               ))}
-            </ul>
+            </div>
+
+            <p className="mt-8 text-sm font-medium text-[#A4ABB5]">
+              Your progress deserves better than starting over.
+            </p>
           </div>
         </section>
 
-        {/* Closing Liquid Glass CTA */}
-        <section className="liquid-glass relative overflow-hidden rounded-3xl p-8 sm:p-10 text-center space-y-5">
-          <h2 className="font-mono-head text-2xl font-bold tracking-tight text-[#F4F3EF] sm:text-3xl text-balance">
-            Experience lossless work continuity across devices
-          </h2>
-          <p className="mx-auto max-w-xl text-sm leading-relaxed text-[#A1A4B0]">
-            Launch the SyncWave Analytics Studio locally with instant IndexedDB speed, or sign in with Supabase to synchronize live across laptops, phones, and collaborators.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <Link to={`/app/w/${DEMO_WORKSPACE_ID}`}>
-              <TactileButton variant="primary" size="lg">
-                Open Live Studio
+        {/* Product Showcase */}
+        <section
+          id="product"
+          className="border-t border-[rgba(191,198,209,0.14)] px-4 py-20 sm:px-6"
+        >
+          <div className="mx-auto grid max-w-[1240px] items-center gap-10 lg:grid-cols-[0.95fr_1.05fr]">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C65A35]">
+                MEET SYNCWAVE
+              </p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#F2F3F5] sm:text-4xl">
+                Not just saved work. Reconstructed work.
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-[#A4ABB5]">
+                SyncWave captures the operational context behind your workspace and helps
+                reconstruct your unfinished workflow when you return.
+              </p>
+              <div className="mt-7">
+                <Link
+                  to="/app"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#C65A35] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D46B47]"
+                >
+                  Explore the Workspace
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="silver-glass-elevated rounded-2xl p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(191,198,209,0.16)] pb-3.5">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A4ABB5]">
+                    Recovery Notification
+                  </p>
+                  <p className="mt-0.5 text-sm font-semibold text-[#F2F3F5]">
+                    You were editing &ldquo;Q4 Revenue Overview&rdquo; on Laptop Browser
+                  </p>
+                </div>
+                <span className="rounded-full bg-[#EAB45B]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#EAB45B]">
+                  {bannerRestored ? "Session restored" : "1 pending sync"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-[rgba(191,198,209,0.16)] bg-[#090A0C] p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-[#777F8B]">Device</p>
+                  <p className="mt-1 text-xs font-semibold text-[#F2F3F5]">Laptop Browser</p>
+                </div>
+                <div className="rounded-xl border border-[rgba(191,198,209,0.16)] bg-[#090A0C] p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-[#777F8B]">
+                    Workflow Stage
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-[#F2F3F5]">Data</p>
+                </div>
+                <div className="col-span-2 rounded-xl border border-[rgba(191,198,209,0.16)] bg-[#090A0C] p-3 sm:col-span-1">
+                  <p className="text-[10px] uppercase tracking-wider text-[#777F8B]">
+                    Selected Widget
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-[#F2F3F5]">New Bar Breakdown</p>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-[rgba(191,198,209,0.16)] bg-[#090A0C] p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-[#777F8B]">
+                    Formula Scratchpad
+                  </p>
+                  <p className="mt-1 font-mono text-xs text-[#F2F3F5]">
+                    =SUM(EMEA_Q4, APAC_Q4) * 1.12
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[rgba(191,198,209,0.16)] bg-[#090A0C] p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-[#777F8B]">
+                    Canvas Position
+                  </p>
+                  <p className="mt-1 font-mono text-xs text-[#A4ABB5]">
+                    scrollY: 240px · zoom: 100%
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setBannerRestored(true)}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#C65A35] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#D46B47]"
+                >
+                  {bannerRestored ? "Restored to Data Stage" : "Continue where I left off"}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <Link
+                  to={`/app/w/${DEMO_WORKSPACE_ID}/recovery`}
+                  className="text-xs font-medium text-[#A4ABB5] hover:text-[#F2F3F5]"
+                >
+                  Open Recovery Centre →
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* How It Works */}
+        <section
+          id="how-it-works"
+          className="border-t border-[rgba(191,198,209,0.14)] px-4 py-20 sm:px-6"
+        >
+          <div className="mx-auto max-w-[1240px]">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C65A35]">
+                SIMPLE BY DESIGN
+              </p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#F2F3F5] sm:text-4xl">
+                Three steps. One continuous workflow.
+              </h2>
+            </div>
+
+            <div className="mt-10 grid gap-5 md:grid-cols-3">
+              {HOW_IT_WORKS_STEPS.map((item) => (
+                <div key={item.num} className="silver-glass rounded-2xl p-6">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-semibold text-[#C65A35]">
+                      {item.num} — {item.label}
+                    </span>
+                    <span className="h-px w-10 bg-[rgba(191,198,209,0.24)]" />
+                  </div>
+                  <h3 className="mt-3 text-base font-semibold text-[#F2F3F5]">{item.title}</h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#A4ABB5]">{item.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Features Section (6 Cards) */}
+        <section
+          id="features"
+          className="border-t border-[rgba(191,198,209,0.14)] px-4 py-20 sm:px-6"
+        >
+          <div className="mx-auto max-w-[1240px]">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C65A35]">
+                BUILT AROUND YOUR WORKFLOW
+              </p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#F2F3F5] sm:text-4xl">
+                Everything you need to pick up where you left off.
+              </h2>
+            </div>
+
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map((feat) => {
+                const Icon = feat.icon;
+                return (
+                  <div key={feat.num} className="silver-glass rounded-2xl p-6">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs font-semibold text-[#C65A35]">
+                        {feat.num}
+                      </span>
+                      <Icon className="h-4 w-4 text-[#A4ABB5]" aria-hidden="true" />
+                    </div>
+                    <h3 className="mt-4 text-sm font-semibold tracking-wider text-[#F2F3F5]">
+                      {feat.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#A4ABB5]">{feat.body}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Real Product Demonstration (8-Step Timeline) */}
+        <section
+          id="demo"
+          className="border-t border-[rgba(191,198,209,0.14)] px-4 py-20 sm:px-6"
+        >
+          <div className="mx-auto max-w-[1240px]">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C65A35]">
+                SEE IT IN ACTION
+              </p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#F2F3F5] sm:text-4xl">
+                One workspace. Different devices. No lost momentum.
+              </h2>
+            </div>
+
+            <div className="mt-10 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              {TIMELINE_STEPS.map((item) => (
+                <div key={item.step} className="silver-glass rounded-xl p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-semibold text-[#C65A35]">
+                      Step {item.step}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                        item.kind === "local"
+                          ? "bg-[#EAB45B]/15 text-[#EAB45B]"
+                          : "bg-[#B8F34A]/15 text-[#B8F34A]"
+                      }`}
+                    >
+                      {item.kind === "local" ? "Local recovery" : "Cloud sync"}
+                    </span>
+                  </div>
+                  <p className="mt-2.5 text-sm font-medium text-[#F2F3F5]">{item.title}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="silver-glass-elevated mt-7 flex flex-col items-start justify-between gap-4 rounded-2xl p-6 sm:flex-row sm:items-center">
+              <div className="flex items-start gap-3">
+                <CheckCircle2
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[#B8F34A]"
+                  aria-hidden="true"
+                />
+                <p className="text-sm font-medium text-[#F2F3F5]">
+                  Back to your Data stage. Your selected widget and unfinished formula are ready.
+                </p>
+              </div>
+              <Link
+                to="/app"
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#C65A35] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#D46B47]"
+              >
+                Experience SyncWave
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </TactileButton>
-            </Link>
-            <Link to="/login">
-              <TactileButton variant="secondary" size="lg">
-                Sign in with Email / Magic Link
-              </TactileButton>
-            </Link>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Security Section */}
+        <section
+          id="security"
+          className="border-t border-[rgba(191,198,209,0.14)] px-4 py-20 sm:px-6"
+        >
+          <div className="mx-auto max-w-[1240px]">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C65A35]">
+                YOUR WORK, YOUR CONTROL
+              </p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#F2F3F5] sm:text-4xl">
+                Your workspace belongs to you.
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-[#A4ABB5]">
+                SyncWave is designed around authenticated workspaces, controlled access and
+                independent device sessions.
+              </p>
+            </div>
+
+            <div className="mt-10 grid gap-5 md:grid-cols-3">
+              {SECURITY_CARDS.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <div key={card.title} className="silver-glass rounded-2xl p-6">
+                    <Icon className="h-5 w-5 text-[#A4ABB5]" aria-hidden="true" />
+                    <h3 className="mt-4 text-sm font-semibold tracking-wider text-[#F2F3F5]">
+                      {card.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#A4ABB5]">{card.body}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ Section */}
+        <section
+          id="faq"
+          className="border-t border-[rgba(191,198,209,0.14)] px-4 py-20 sm:px-6"
+        >
+          <div className="mx-auto max-w-3xl">
+            <h2 className="text-center text-3xl font-bold tracking-tight text-[#F2F3F5] sm:text-4xl">
+              Frequently asked questions.
+            </h2>
+
+            <div className="mt-10 space-y-3">
+              {FAQS.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={item.q} className="silver-glass rounded-2xl">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left"
+                    >
+                      <span className="text-sm font-semibold text-[#F2F3F5]">{item.q}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-[#A4ABB5] transition-transform duration-200 ${
+                          isOpen ? "rotate-180 text-[#C65A35]" : ""
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="border-t border-[rgba(191,198,209,0.12)] px-5 py-4 text-sm leading-relaxed text-[#A4ABB5]">
+                        {item.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Final CTA */}
+        <section className="border-t border-[rgba(191,198,209,0.14)] px-4 py-20 sm:px-6">
+          <div className="mx-auto max-w-4xl">
+            <div className="silver-glass-elevated relative overflow-hidden rounded-2xl p-8 text-center sm:p-12">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C65A35] to-transparent"
+              />
+              <h2 className="text-3xl font-bold tracking-tight text-[#F2F3F5] sm:text-4xl">
+                Your next session starts where your last one ended.
+              </h2>
+              <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#A4ABB5] sm:text-base">
+                Stop rebuilding interrupted workflows. Start working continuously with SyncWave.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+                <Link
+                  to="/app"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#C65A35] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D46B47]"
+                >
+                  Launch SyncWave
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <a
+                  href="#product"
+                  className="silver-glass inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-medium text-[#F2F3F5] transition-colors hover:bg-[rgba(191,198,209,0.10)]"
+                >
+                  Explore the Product
+                </a>
+              </div>
+            </div>
           </div>
         </section>
       </main>
 
-      {/* Proper Full Footer */}
-      <footer className="relative z-10 border-t border-white/[0.08] bg-[#0B0C10]/80 backdrop-blur-xl">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <div className="grid grid-cols-1 gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-            <div className="space-y-3">
-              <SyncWaveLogo size="md" />
-              <p className="max-w-xs text-xs leading-relaxed text-[#A1A4B0]">
-                Operational state synchronization and cross-device workflow continuity platform built with React, IndexedDB, and Supabase PostgreSQL.
+      {/* 4-Column Professional SaaS Footer */}
+      <footer
+        id="about"
+        className="border-t border-[rgba(191,198,209,0.16)] bg-[#090A0C] px-4 py-14 sm:px-6"
+      >
+        <div className="mx-auto max-w-[1240px]">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <SyncWaveLogo size="lg" showWordmark />
+              <p className="mt-3 text-sm font-medium text-[#F2F3F5]">
+                Your work. Always in sync.
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-[#A4ABB5]">
+                The cross-device workflow continuity engine designed to preserve your progress and
+                reconstruct your working context.
               </p>
             </div>
 
-            <div className="space-y-2.5 text-xs">
-              <h4 className="font-mono-head font-semibold text-[#F4F3EF]">Workspace</h4>
-              <ul className="space-y-2 text-[#A1A4B0]">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F2F3F5]">
+                Product
+              </h3>
+              <ul className="mt-3 space-y-2 text-sm text-[#A4ABB5]">
                 <li>
-                  <Link to={`/app/w/${DEMO_WORKSPACE_ID}`} className="hover:text-[#F4F3EF]">
-                    Analytics Studio
-                  </Link>
+                  <a href="#product" className="transition-colors hover:text-[#C65A35]">
+                    Overview
+                  </a>
                 </li>
                 <li>
-                  <Link to="/app" className="hover:text-[#F4F3EF]">
-                    Workspace Directory
-                  </Link>
+                  <a href="#features" className="transition-colors hover:text-[#C65A35]">
+                    Features
+                  </a>
                 </li>
                 <li>
-                  <Link to={`/app/w/${DEMO_WORKSPACE_ID}/recovery`} className="hover:text-[#F4F3EF]">
+                  <a href="#how-it-works" className="transition-colors hover:text-[#C65A35]">
+                    How It Works
+                  </a>
+                </li>
+                <li>
+                  <a href="#demo" className="transition-colors hover:text-[#C65A35]">
+                    Recovery Demo
+                  </a>
+                </li>
+                <li>
+                  <Link to="/app" className="transition-colors hover:text-[#C65A35]">
+                    Launch Application
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F2F3F5]">
+                Resources
+              </h3>
+              <ul className="mt-3 space-y-2 text-sm text-[#A4ABB5]">
+                <li>
+                  <a href="#how-it-works" className="transition-colors hover:text-[#C65A35]">
+                    Getting Started
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/adityaagawade-glitch/SyncWave"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="transition-colors hover:text-[#C65A35]"
+                  >
+                    GitHub Repository
+                  </a>
+                </li>
+                <li>
+                  <Link
+                    to={`/app/w/${DEMO_WORKSPACE_ID}/recovery`}
+                    className="transition-colors hover:text-[#C65A35]"
+                  >
                     Recovery Centre
                   </Link>
                 </li>
-                <li>
-                  <Link to={`/app/w/${DEMO_WORKSPACE_ID}/conflicts`} className="hover:text-[#F4F3EF]">
-                    Conflict Resolver
-                  </Link>
-                </li>
               </ul>
             </div>
 
-            <div className="space-y-2.5 text-xs">
-              <h4 className="font-mono-head font-semibold text-[#F4F3EF]">Connectivity</h4>
-              <ul className="space-y-2 text-[#A1A4B0]">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F2F3F5]">
+                Information
+              </h3>
+              <ul className="mt-3 space-y-2 text-sm text-[#A4ABB5]">
                 <li>
-                  <Link to="/login" className="hover:text-[#F4F3EF]">
-                    Sign In
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/signup" className="hover:text-[#F4F3EF]">
-                    Create Account
-                  </Link>
+                  <a href="#about" className="transition-colors hover:text-[#C65A35]">
+                    About SyncWave
+                  </a>
                 </li>
                 <li>
-                  <Link to="/app/devices" className="hover:text-[#F4F3EF]">
-                    Registered Devices
-                  </Link>
+                  <a href="#security" className="transition-colors hover:text-[#C65A35]">
+                    Security
+                  </a>
                 </li>
                 <li>
-                  <Link to="/app/settings" className="hover:text-[#F4F3EF]">
-                    Storage &amp; Roles
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div className="space-y-2.5 text-xs">
-              <h4 className="font-mono-head font-semibold text-[#F4F3EF]">Security</h4>
-              <ul className="space-y-2 text-[#A1A4B0]">
-                <li className="inline-flex items-center gap-1.5">
-                  <Lock className="h-3 w-3 text-[#2DD4BF]" aria-hidden="true" />
-                  Row-Level Security (RLS)
-                </li>
-                <li className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3 w-3 text-[#2DD4BF]" aria-hidden="true" />
-                  AST Formula Sandbox
-                </li>
-                <li className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-3 w-3 text-[#FF6B4A]" aria-hidden="true" />
-                  Idempotent RPC Commits
+                  <a href="#faq" className="transition-colors hover:text-[#C65A35]">
+                    FAQ
+                  </a>
                 </li>
               </ul>
             </div>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-6 text-[11px] text-[#6E717E]">
-            <span>© 2026 SyncWave. Built for SNH-WD-01 StateSync Web.</span>
-            <span>Local-First IndexedDB + Supabase Realtime &amp; PostgreSQL</span>
+          <div className="mt-12 flex flex-col justify-between gap-3 border-t border-[rgba(191,198,209,0.14)] pt-6 text-xs text-[#777F8B] sm:flex-row sm:items-center">
+            <p>© 2026 SyncWave. Built for uninterrupted workflows. Your work. Always in sync.</p>
+            <div className="flex items-center gap-4">
+              <a
+                href="https://github.com/adityaagawade-glitch/SyncWave"
+                target="_blank"
+                rel="noreferrer"
+                className="transition-colors hover:text-[#C65A35]"
+              >
+                GitHub
+              </a>
+              <Link to="/app" className="transition-colors hover:text-[#C65A35]">
+                Workspace App
+              </Link>
+            </div>
           </div>
         </div>
       </footer>

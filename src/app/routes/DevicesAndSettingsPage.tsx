@@ -49,7 +49,7 @@ export function DevicesAndSettingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0B0D] text-[#F4F3EF] pb-16">
+    <div className="min-h-screen bg-[#090A0C] text-[#F5F7FA] pb-16">
       <ContinuityRail />
 
       <main className="mx-auto max-w-4xl px-4 py-6 space-y-6">
@@ -60,25 +60,25 @@ export function DevicesAndSettingsPage() {
               Back to Studio
             </TactileButton>
           </Link>
-          <h1 className="font-mono-head text-lg font-bold text-[#F4F3EF]">
+          <h1 className="font-mono-head text-lg font-bold text-[#F5F7FA]">
             Devices &amp; Continuity Settings
           </h1>
         </div>
 
         {/* This Device */}
-        <section className="rounded-xl border border-[#272932] bg-[#121317] p-5 space-y-3">
-          <h2 className="flex items-center gap-2 font-mono-head text-sm font-semibold text-[#F4F3EF]">
-            <Laptop className="h-4 w-4 text-[#E85D3F]" aria-hidden="true" />
+        <section className="rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-5 space-y-3">
+          <h2 className="flex items-center gap-2 font-mono-head text-sm font-semibold text-[#F5F7FA]">
+            <Laptop className="h-4 w-4 text-[#C65A35]" aria-hidden="true" />
             This Device ({deviceId})
           </h2>
           <div className="flex flex-wrap items-end gap-2">
             <label className="text-xs">
-              <span className="mb-1 block text-[#9B9DA6]">Device label</span>
+              <span className="mb-1 block text-[#BFC6D1]">Device label</span>
               <input
                 type="text"
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
-                className="rounded-md border border-[#272932] bg-[#18191F] px-3 py-1.5 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
+                className="rounded-md border border-[rgba(191,198,209,0.18)] bg-[#18191F] px-3 py-1.5 text-base sm:text-xs text-[#F5F7FA] focus:border-[#C65A35] focus:outline-none"
               />
             </label>
             <TactileButton
@@ -89,9 +89,9 @@ export function DevicesAndSettingsPage() {
               Save label
             </TactileButton>
           </div>
-          <p className="text-xs text-[#9B9DA6]">
-            Browser persistent storage (<code className="font-code text-[#F4F3EF]">navigator.storage.persist()</code>):{" "}
-            <strong className="text-[#F4F3EF]">
+          <p className="text-xs text-[#BFC6D1]">
+            Browser persistent storage (<code className="font-code text-[#F5F7FA]">navigator.storage.persist()</code>):{" "}
+            <strong className="text-[#F5F7FA]">
               {storagePersisted === null
                 ? "Checking…"
                 : storagePersisted
@@ -99,21 +99,21 @@ export function DevicesAndSettingsPage() {
                 : "Best-effort (user/browser eviction still possible)"}
             </strong>
           </p>
-          <p className="text-xs text-[#9B9DA6]">
-            Retention limit: <strong className="text-[#F4F3EF]">30 checkpoints per workspace</strong> (oldest checkpoints automatically pruned while queued outbox commits remain locked).
+          <p className="text-xs text-[#BFC6D1]">
+            Retention limit: <strong className="text-[#F5F7FA]">30 checkpoints per workspace</strong> (oldest checkpoints automatically pruned while queued outbox commits remain locked).
           </p>
         </section>
 
         {/* Server-Enforced Permissions Simulation */}
-        <section className="rounded-xl border border-[#272932] bg-[#121317] p-5 space-y-3">
+        <section className="rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-mono-head text-sm font-semibold text-[#F4F3EF]">
-              <ShieldCheck className="h-4 w-4 text-[#30A46C]" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 font-mono-head text-sm font-semibold text-[#F5F7FA]">
+              <ShieldCheck className="h-4 w-4 text-[#B8F34A]" aria-hidden="true" />
               Workspace Permission Role ({role})
             </h2>
           </div>
-          <p className="text-xs leading-relaxed text-[#9B9DA6]">
-            Switch to <strong className="text-[#F4F3EF]">Viewer</strong> to test read-only adaptation while keeping uncommitted drafts safely preserved in local context.
+          <p className="text-xs leading-relaxed text-[#BFC6D1]">
+            Switch to <strong className="text-[#F5F7FA]">Viewer</strong> to test read-only adaptation while keeping uncommitted drafts safely preserved in local context.
           </p>
           <div className="max-w-xs">
             <ChordTabs<WorkspaceRole>
@@ -136,12 +136,12 @@ export function DevicesAndSettingsPage() {
         </section>
 
         {/* Registered Devices */}
-        <section className="rounded-xl border border-[#272932] bg-[#121317] p-5 space-y-3">
-          <h2 className="font-mono-head text-sm font-semibold text-[#F4F3EF]">
+        <section className="rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-5 space-y-3">
+          <h2 className="font-mono-head text-sm font-semibold text-[#F5F7FA]">
             Registered Cloud Devices ({remoteDevices.length})
           </h2>
           {remoteDevices.length === 0 ? (
-            <p className="text-xs text-[#9B9DA6]">
+            <p className="text-xs text-[#BFC6D1]">
               No remote devices recorded yet. Sign in on a second browser context to inspect its last-seen and pending counts.
             </p>
           ) : (
@@ -149,17 +149,17 @@ export function DevicesAndSettingsPage() {
               {remoteDevices.map((d) => (
                 <li
                   key={d.deviceId}
-                  className="rounded-lg border border-[#272932] bg-[#18191F] p-3 text-xs"
+                  className="rounded-lg border border-[rgba(191,198,209,0.18)] bg-[#18191F] p-3 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <strong className="text-[#F4F3EF]">
+                    <strong className="text-[#F5F7FA]">
                       {d.deviceName} {d.deviceId === deviceId && "(this device)"}
                     </strong>
                     <span className="text-[#676973] tabular-nums">
                       Last seen: {new Date(d.lastSeenAt).toLocaleString()}
                     </span>
                   </div>
-                  <p className="mt-1 text-[#9B9DA6] tabular-nums">
+                  <p className="mt-1 text-[#BFC6D1] tabular-nums">
                     Pending doc commits: {d.lastReportedPendingDocs ?? "unknown"} ·
                     Context seq: {d.lastReportedContextSeq ?? "unknown"}
                   </p>
@@ -170,12 +170,12 @@ export function DevicesAndSettingsPage() {
         </section>
 
         {/* Account & Safe Sign-Out */}
-        <section className="rounded-xl border border-[#272932] bg-[#121317] p-5 space-y-3">
-          <h2 className="font-mono-head text-sm font-semibold text-[#F4F3EF]">
+        <section className="rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-5 space-y-3">
+          <h2 className="font-mono-head text-sm font-semibold text-[#F5F7FA]">
             Session &amp; Logout Safety
           </h2>
-          <p className="text-xs text-[#9B9DA6]">
-            Signed in as: <strong className="text-[#F4F3EF]">{user?.email ?? "Unauthenticated (Local Storage Mode)"}</strong>
+          <p className="text-xs text-[#BFC6D1]">
+            Signed in as: <strong className="text-[#F5F7FA]">{user?.email ?? "Unauthenticated (Local Storage Mode)"}</strong>
           </p>
 
           {hasUnsynced && (

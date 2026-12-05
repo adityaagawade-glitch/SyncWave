@@ -110,7 +110,7 @@ export function StudioPage() {
   const draftCount = Object.keys(context.drafts).length;
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#F4F3EF] pb-20">
+    <div className="min-h-screen bg-[#090A0C] text-[#F5F7FA] pb-20">
       <ContinuityRail />
       <ResumeCard />
       <ReconstructionReport />
@@ -130,10 +130,10 @@ export function StudioPage() {
         {/* Calm Liquid Glass Studio Toolbar */}
         <div className="liquid-glass-surface mb-4 flex flex-col gap-3 rounded-2xl p-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-mono-head text-sm font-semibold tracking-tight text-[#F4F3EF]">
+            <h1 className="font-mono-head text-sm font-semibold tracking-tight text-[#F5F7FA]">
               {doc.title}
             </h1>
-            <nav aria-label="Workflow stages" className="flex flex-wrap gap-1 rounded-lg border border-[#272932] bg-[#0B0B0D] p-1">
+            <nav aria-label="Workflow stages" className="flex flex-wrap gap-1 rounded-lg border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-1">
               {STAGES.map((stage) => {
                 const active = context.workflowStage === stage;
                 return (
@@ -142,14 +142,14 @@ export function StudioPage() {
                     type="button"
                     onClick={() => void setWorkflowStage(stage)}
                     className={`relative rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                      active ? "text-[#0B0B0D]" : "text-[#9B9DA6] hover:text-[#F4F3EF]"
+                      active ? "text-[#090A0C]" : "text-[#BFC6D1] hover:text-[#F5F7FA]"
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="studio-stage-pill"
                         transition={{ type: "spring", stiffness: 420, damping: 34, bounce: 0 }}
-                        className="absolute inset-0 rounded-md bg-[#F4F3EF]"
+                        className="absolute inset-0 rounded-md bg-[#F5F7FA]"
                       />
                     )}
                     <span className="relative z-10">{stage}</span>
@@ -168,7 +168,7 @@ export function StudioPage() {
                 value={context.navigation.search ?? ""}
                 onChange={(e) => void setSearch(e.target.value)}
                 placeholder="Filter…"
-                className="h-8 w-28 rounded-md border border-[#272932] bg-[#18191F] pl-8 pr-2 text-base sm:text-xs text-[#F4F3EF] placeholder:text-[#676973] focus:border-[#E85D3F] focus:outline-none"
+                className="h-8 w-28 rounded-md border border-[rgba(191,198,209,0.18)] bg-[#18191F] pl-8 pr-2 text-base sm:text-xs text-[#F5F7FA] placeholder:text-[#676973] focus:border-[#C65A35] focus:outline-none"
               />
             </label>
 
@@ -179,7 +179,7 @@ export function StudioPage() {
                 onChange={(e) =>
                   void setFilters({ ...context.navigation.filters, region: e.target.value })
                 }
-                className="h-8 appearance-none whitespace-nowrap rounded-md border border-[#272932] bg-[#18191F] pl-2.5 pr-7 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none cursor-pointer"
+                className="h-8 appearance-none whitespace-nowrap rounded-md border border-[rgba(191,198,209,0.18)] bg-[#18191F] pl-2.5 pr-7 text-base sm:text-xs text-[#F5F7FA] focus:border-[#C65A35] focus:outline-none cursor-pointer"
               >
                 <option value="All">All Regions</option>
                 <option value="North America">North America</option>
@@ -197,7 +197,7 @@ export function StudioPage() {
                 onChange={(e) =>
                   void setFilters({ ...context.navigation.filters, dateRange: e.target.value })
                 }
-                className="h-8 appearance-none whitespace-nowrap rounded-md border border-[#272932] bg-[#18191F] pl-2.5 pr-7 text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none cursor-pointer"
+                className="h-8 appearance-none whitespace-nowrap rounded-md border border-[rgba(191,198,209,0.18)] bg-[#18191F] pl-2.5 pr-7 text-xs text-[#F5F7FA] focus:border-[#C65A35] focus:outline-none cursor-pointer"
               >
                 <option value="Q4 Full">Q4 Full</option>
                 <option value="Oct–Nov">Oct–Nov</option>
@@ -213,7 +213,7 @@ export function StudioPage() {
                 onChange={(e) =>
                   void setFilters({ ...context.navigation.filters, segment: e.target.value })
                 }
-                className="h-8 appearance-none whitespace-nowrap rounded-md border border-[#272932] bg-[#18191F] pl-2.5 pr-7 text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none cursor-pointer"
+                className="h-8 appearance-none whitespace-nowrap rounded-md border border-[rgba(191,198,209,0.18)] bg-[#18191F] pl-2.5 pr-7 text-xs text-[#F5F7FA] focus:border-[#C65A35] focus:outline-none cursor-pointer"
               >
                 <option value="All">All Segments</option>
                 <option value="Enterprise">Enterprise</option>
@@ -230,7 +230,7 @@ export function StudioPage() {
                 onChange={(e) =>
                   void setFilters({ ...context.navigation.filters, dataset: e.target.value })
                 }
-                className="h-8 appearance-none whitespace-nowrap rounded-md border border-[#272932] bg-[#18191F] pl-2.5 pr-7 text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none cursor-pointer"
+                className="h-8 appearance-none whitespace-nowrap rounded-md border border-[rgba(191,198,209,0.18)] bg-[#18191F] pl-2.5 pr-7 text-xs text-[#F5F7FA] focus:border-[#C65A35] focus:outline-none cursor-pointer"
               >
                 <option value="all">All Datasets</option>
                 <option value="q4_sales">q4_sales</option>
@@ -240,14 +240,14 @@ export function StudioPage() {
               <ChevronDown className="pointer-events-none absolute right-2 top-2.5 h-3 w-3 text-[#676973]" aria-hidden="true" />
             </div>
 
-            <div className="flex items-center rounded-md border border-[#272932] bg-[#18191F]">
+            <div className="flex items-center rounded-md border border-[rgba(191,198,209,0.18)] bg-[#18191F]">
               <button
                 type="button"
                 aria-label="Undo change"
                 title={undoStack.length > 0 ? `Undo: ${undoStack[undoStack.length - 1].summary}` : "Nothing to undo"}
                 disabled={readOnly || undoStack.length === 0}
                 onClick={() => void undoDocument()}
-                className="p-1.5 text-[#9B9DA6] hover:text-[#F4F3EF] disabled:opacity-35 cursor-pointer"
+                className="p-1.5 text-[#BFC6D1] hover:text-[#F5F7FA] disabled:opacity-35 cursor-pointer"
               >
                 <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -257,13 +257,13 @@ export function StudioPage() {
                 title={redoStack.length > 0 ? `Redo: ${redoStack[redoStack.length - 1].summary}` : "Nothing to redo"}
                 disabled={readOnly || redoStack.length === 0}
                 onClick={() => void redoDocument()}
-                className="p-1.5 text-[#9B9DA6] hover:text-[#F4F3EF] disabled:opacity-35 cursor-pointer"
+                className="p-1.5 text-[#BFC6D1] hover:text-[#F5F7FA] disabled:opacity-35 cursor-pointer"
               >
                 <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="flex items-center rounded-md border border-[#272932] bg-[#18191F]">
+            <div className="flex items-center rounded-md border border-[rgba(191,198,209,0.18)] bg-[#18191F]">
               <button
                 type="button"
                 aria-label="Toggle Pan Mode"
@@ -271,7 +271,7 @@ export function StudioPage() {
                 title="Pan canvas (H)"
                 onClick={() => setPanMode((v) => !v)}
                 className={`p-1.5 cursor-pointer rounded-l-md transition-colors ${
-                  panMode ? "bg-[#F4F3EF] text-[#0B0B0D]" : "text-[#9B9DA6] hover:text-[#F4F3EF]"
+                  panMode ? "bg-[#F5F7FA] text-[#090A0C]" : "text-[#BFC6D1] hover:text-[#F5F7FA]"
                 }`}
               >
                 <Hand className="h-3.5 w-3.5" aria-hidden="true" />
@@ -282,7 +282,7 @@ export function StudioPage() {
                 onClick={() =>
                   void setViewportZoom(Math.max(0.6, Math.round((context.viewport.zoom - 0.1) * 10) / 10))
                 }
-                className="p-1.5 text-[#9B9DA6] hover:text-[#F4F3EF] cursor-pointer"
+                className="p-1.5 text-[#BFC6D1] hover:text-[#F5F7FA] cursor-pointer"
               >
                 <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -290,7 +290,7 @@ export function StudioPage() {
                 type="button"
                 title="Reset zoom and pan"
                 onClick={() => void resetViewport()}
-                className="px-2 font-code text-[11px] tabular-nums text-[#9B9DA6] hover:text-[#F4F3EF] cursor-pointer"
+                className="px-2 font-code text-[11px] tabular-nums text-[#BFC6D1] hover:text-[#F5F7FA] cursor-pointer"
               >
                 {Math.round(context.viewport.zoom * 100)}%
               </button>
@@ -300,7 +300,7 @@ export function StudioPage() {
                 onClick={() =>
                   void setViewportZoom(Math.min(1.5, Math.round((context.viewport.zoom + 0.1) * 10) / 10))
                 }
-                className="p-1.5 text-[#9B9DA6] hover:text-[#F4F3EF] cursor-pointer"
+                className="p-1.5 text-[#BFC6D1] hover:text-[#F5F7FA] cursor-pointer"
               >
                 <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -325,7 +325,7 @@ export function StudioPage() {
                       aria-hidden="true"
                       onClick={() => setAddMenuOpen(false)}
                     />
-                    <div className="absolute right-0 top-9 z-30 w-40 rounded-lg border border-[#393C48] bg-[#18191F] p-1 shadow-2xl">
+                    <div className="absolute right-0 top-9 z-30 w-40 rounded-lg border border-[rgba(191,198,209,0.18)] bg-[#18191F] p-1 shadow-2xl">
                       {WIDGET_TYPES.map((wt) => (
                         <button
                           key={wt.type}
@@ -334,7 +334,7 @@ export function StudioPage() {
                             setAddMenuOpen(false);
                             void addWidget(wt.type);
                           }}
-                          className="block w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#F4F3EF] hover:bg-[#272932] cursor-pointer"
+                          className="block w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#F5F7FA] hover:bg-[rgba(191,198,209,0.18)] cursor-pointer"
                         >
                           {wt.label}
                         </button>
@@ -359,9 +359,9 @@ export function StudioPage() {
 
         {/* Review Stage Summary Bar */}
         {context.workflowStage === "Review" && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#393C48] bg-[#121317] px-4 py-3 text-xs">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] px-4 py-3 text-xs">
             <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 text-[#30A46C]" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4 text-[#B8F34A]" aria-hidden="true" />
               <span>
                 <strong>Pre-Publish Review:</strong> {doc.widgets.length} widget(s) configured ·{" "}
                 {draftCount > 0 ? `${draftCount} uncommitted inspector draft(s)` : "all inspector edits committed"}
@@ -425,12 +425,12 @@ export function StudioPage() {
                 backgroundImage: "radial-gradient(#20222A 1px, transparent 1px)",
                 backgroundSize: "24px 24px",
               }}
-              className={`min-h-[540px] overflow-auto rounded-xl border border-[#272932] bg-[#0B0B0D] p-4 ${
+              className={`min-h-[540px] overflow-auto rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-4 ${
                 panMode ? "cursor-grab active:cursor-grabbing touch-none" : ""
               }`}
             >
               {visibleWidgets.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#272932] bg-[#121317] p-8 text-center text-xs text-[#9B9DA6]">
+                <div className="rounded-xl border border-dashed border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-8 text-center text-xs text-[#BFC6D1]">
                   No widgets match the active filters. Clear search/dataset filters or add a widget.
                 </div>
               ) : (
@@ -487,7 +487,7 @@ export function StudioPage() {
       </main>
 
       {mobileInspectorOpen && (
-        <div className="fixed inset-x-0 bottom-0 z-40 max-h-[70vh] overflow-y-auto rounded-t-2xl border-t border-[#393C48] bg-[#121317] p-4 shadow-2xl lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 max-h-[70vh] overflow-y-auto rounded-t-2xl border-t border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-4 shadow-2xl lg:hidden">
           <div className="mb-2 flex justify-end">
             <TactileButton
               size="sm"

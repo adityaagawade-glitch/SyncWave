@@ -14,18 +14,18 @@ export interface TactileButtonProps extends ComponentPropsWithoutRef<"button"> {
 
 const VARIANT_TOKENS: Record<TactileButtonVariant, CSSProperties> = {
   primary: {
-    "--tactile-face": "#F4F3EF",
-    "--tactile-face-highlight": "#FFFFFF",
-    "--tactile-content": "#0B0B0D",
-    "--tactile-base": "#B5B3AB",
-    "--tactile-base-shadow": "#7D7B74",
+    "--tactile-face": "#C65A35",
+    "--tactile-face-highlight": "#DA724E",
+    "--tactile-content": "#FFFFFF",
+    "--tactile-base": "#8E3C20",
+    "--tactile-base-shadow": "#53200F",
   } as CSSProperties,
   secondary: {
-    "--tactile-face": "#1E2028",
-    "--tactile-face-highlight": "#2E313D",
-    "--tactile-content": "#F4F3EF",
-    "--tactile-base": "#111216",
-    "--tactile-base-shadow": "#050507",
+    "--tactile-face": "#171A20",
+    "--tactile-face-highlight": "rgba(191,198,209,0.22)",
+    "--tactile-content": "#F5F7FA",
+    "--tactile-base": "#0D0F13",
+    "--tactile-base-shadow": "#040506",
   } as CSSProperties,
   danger: {
     "--tactile-face": "#8E282C",
@@ -35,16 +35,16 @@ const VARIANT_TOKENS: Record<TactileButtonVariant, CSSProperties> = {
     "--tactile-base-shadow": "#240809",
   } as CSSProperties,
   synced: {
-    "--tactile-face": "#1D6E49",
-    "--tactile-face-highlight": "#30A46C",
-    "--tactile-content": "#EEFBF4",
-    "--tactile-base": "#11412B",
-    "--tactile-base-shadow": "#072015",
+    "--tactile-face": "#9AD632",
+    "--tactile-face-highlight": "#B8F34A",
+    "--tactile-content": "#090A0C",
+    "--tactile-base": "#6C9B1E",
+    "--tactile-base-shadow": "#3E5D0E",
   } as CSSProperties,
   ghost: {
     "--tactile-face": "transparent",
     "--tactile-face-highlight": "transparent",
-    "--tactile-content": "#9B9DA6",
+    "--tactile-content": "#BFC6D1",
     "--tactile-base": "transparent",
     "--tactile-base-shadow": "transparent",
   } as CSSProperties,
@@ -84,7 +84,7 @@ export function TactileButton({
         type={type}
         style={style}
         className={twMerge(
-          "inline-flex items-center justify-center font-medium text-[#9B9DA6] hover:bg-[#1E2028] hover:text-[#F4F3EF] transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85D3F] disabled:opacity-45 disabled:pointer-events-none",
+          "inline-flex items-center justify-center font-medium text-[#BFC6D1] hover:bg-[#BFC6D1]/10 hover:text-[#F5F7FA] transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C65A35] disabled:opacity-45 disabled:pointer-events-none",
           FACE_SIZE[size],
           className
         )}
@@ -100,7 +100,7 @@ export function TactileButton({
       type={type}
       style={{ ...VARIANT_TOKENS[variant], ...style }}
       className={twMerge(
-        "group/tactile relative inline-grid w-max shrink-0 cursor-pointer select-none border-0 bg-transparent p-0 pb-[var(--tactile-depth)] leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85D3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0D] disabled:pointer-events-none disabled:opacity-45",
+        "group/tactile relative inline-grid w-max shrink-0 cursor-pointer select-none border-0 bg-transparent p-0 pb-[var(--tactile-depth)] leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C65A35] focus-visible:ring-offset-2 focus-visible:ring-offset-[#090A0C] disabled:pointer-events-none disabled:opacity-45",
         DEPTH_CLASS[depth],
         BASE_RADIUS[size],
         className

@@ -45,17 +45,17 @@ export function UndoNotice({
       <div className="flex min-w-0 items-center gap-2">
         <CheckCircleIcon
           aria-hidden="true"
-          className="shrink-0 text-[#30A46C]"
+          className="shrink-0 text-[#B8F34A]"
           size={16}
           weight="fill"
         />
-        <p className="truncate text-xs font-medium text-[#F4F3EF]">{message}</p>
+        <p className="truncate text-xs font-medium text-[#F5F7FA]">{message}</p>
       </div>
 
       <button
         type="button"
         onClick={onUndo}
-        className="relative flex h-7 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-[#393C48] bg-[#20222A] px-3 text-xs font-medium text-[#F4F3EF] transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#2A2C36] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85D3F]"
+        className="relative flex h-7 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-[#BFC6D1]/25 bg-[#BFC6D1]/10 px-3 text-xs font-medium text-[#F5F7FA] transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#BFC6D1]/15 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C65A35]"
       >
         <span className="relative z-10 flex items-center gap-1.5 whitespace-nowrap">
           <ArrowCounterClockwiseIcon aria-hidden="true" size={13} weight="bold" />
@@ -63,7 +63,7 @@ export function UndoNotice({
         </span>
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[#E85D3F]"
+          className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[#C65A35]"
           style={{
             transform: isCounting ? "scaleX(0)" : "scaleX(1)",
             transitionDuration: shouldReduceMotion ? "0ms" : `${duration}ms`,
