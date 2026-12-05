@@ -27,15 +27,15 @@ const resizeSpring = { bounce: 0, duration: 0.34, type: "spring" } as const;
 
 const TONE_CLASSES: Record<DynamicButtonTone, string> = {
   default:
-    "border-[#272932] bg-[#18191F] text-[#F4F3EF] hover:bg-[#20222A]",
+    "border-white/[0.11] bg-white/[0.05] text-[#F4F3EF] backdrop-blur-md hover:bg-white/[0.09]",
   primary:
-    "border-[#E85D3F]/45 bg-[#E85D3F]/15 text-[#F79D8A] hover:bg-[#E85D3F]/25",
+    "border-[#FF6B4A]/45 bg-[#FF6B4A]/15 text-[#FFA08B] backdrop-blur-md hover:bg-[#FF6B4A]/25",
   success:
-    "border-[#30A46C]/40 bg-[#30A46C]/15 text-[#6CD4A0] hover:bg-[#30A46C]/25",
+    "border-[#2DD4BF]/40 bg-[#2DD4BF]/14 text-[#7CEEE0] backdrop-blur-md hover:bg-[#2DD4BF]/24",
   warning:
-    "border-[#E59A2B]/40 bg-[#E59A2B]/15 text-[#F5C065] hover:bg-[#E59A2B]/25",
+    "border-[#F5A623]/40 bg-[#F5A623]/14 text-[#F8CA74] backdrop-blur-md hover:bg-[#F5A623]/24",
   danger:
-    "border-[#E5484D]/45 bg-[#E5484D]/15 text-[#F58A8E] hover:bg-[#E5484D]/25",
+    "border-[#F25F5C]/45 bg-[#F25F5C]/15 text-[#F99B99] backdrop-blur-md hover:bg-[#F25F5C]/25",
 };
 
 const SIZE_CLASSES: Record<DynamicButtonSize, { button: string; content: string }> = {

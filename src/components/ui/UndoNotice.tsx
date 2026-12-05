@@ -38,7 +38,7 @@ export function UndoNotice({
       role="status"
       aria-live="polite"
       className={twMerge(
-        "fixed bottom-5 left-1/2 z-50 flex min-h-10 -translate-x-1/2 items-center justify-between gap-3 rounded-xl border border-[#393C48] bg-[#121317]/95 p-1.5 pl-3.5 shadow-2xl backdrop-blur-md",
+        "liquid-glass fixed bottom-5 left-1/2 z-50 flex min-h-10 -translate-x-1/2 items-center justify-between gap-3 rounded-2xl p-1.5 pl-3.5",
         className
       )}
     >

@@ -176,7 +176,7 @@ export function ContinuityRail() {
     <>
       <header
         ref={containerRef}
-        className="sticky top-0 z-40 border-b border-[#272932] bg-[#0B0B0D]/90 backdrop-blur-md"
+        className="liquid-glass sticky top-0 z-40 rounded-none border-x-0 border-t-0"
       >
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-2.5">
           {/* Left: Quiet identity & live sync indicator */}
@@ -205,7 +205,7 @@ export function ContinuityRail() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.98 }}
                     transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-                    className="absolute left-0 top-10 z-50 w-80 rounded-xl border border-[#393C48] bg-[#121317] p-4 shadow-2xl"
+                    className="liquid-glass absolute left-0 top-10 z-50 w-80 rounded-2xl p-4"
                   >
                     <div className="mb-3 flex items-center justify-between">
                       <span className="font-mono-head text-xs font-semibold text-[#F4F3EF]">
@@ -347,7 +347,7 @@ export function ContinuityRail() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.98 }}
                   transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-                  className="absolute right-0 top-10 z-50 w-72 rounded-xl border border-[#393C48] bg-[#121317] p-3.5 shadow-2xl space-y-3"
+                  className="liquid-glass absolute right-0 top-10 z-50 w-72 rounded-2xl p-3.5 space-y-3"
                 >
                   <div className="flex items-center justify-between border-b border-[#272932] pb-2">
                     <span className="font-mono-head text-xs font-semibold text-[#F4F3EF]">

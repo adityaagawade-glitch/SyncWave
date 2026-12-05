@@ -82,7 +82,7 @@ export function CrossDeviceHandoffModal({
       aria-label="Cross-Device Handoff & Sharing"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-2xl border border-[#393C48] bg-[#121317] shadow-2xl">
+      <div className="liquid-glass flex max-h-[88vh] w-full max-w-2xl flex-col rounded-3xl">
         <div className="flex items-center justify-between border-b border-[#272932] px-5 py-4">
           <div className="flex items-center gap-2.5">
             <QrCode className="h-5 w-5 text-[#E85D3F]" aria-hidden="true" />

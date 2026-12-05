@@ -123,10 +123,10 @@ export function WidgetCard({
           Math.max(1, widget.w)
         )}`,
       }}
-      className={`group relative flex flex-col rounded-xl border p-4 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85D3F] ${
+      className={`group relative flex flex-col rounded-2xl border p-4 text-left transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B4A] ${
         selected
-          ? "border-[#E85D3F]/75 bg-[#1D1E25]"
-          : "border-[#272932] bg-[#121317] hover:border-[#393C48]"
+          ? "liquid-glass border-[#FF6B4A]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_16px_36px_-14px_rgba(255,107,74,0.22)]"
+          : "liquid-glass-surface hover:border-white/[0.16]"
       }`}
     >
       <div className="mb-3 flex items-start justify-between gap-2">

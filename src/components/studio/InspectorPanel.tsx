@@ -46,7 +46,7 @@ export function InspectorPanel() {
   return (
     <aside
       aria-label="Workspace Inspector"
-      className="flex flex-col gap-4 rounded-xl border border-[#272932] bg-[#121317] p-4"
+      className="liquid-glass-surface flex flex-col gap-4 rounded-2xl p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <div>

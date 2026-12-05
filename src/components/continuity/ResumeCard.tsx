@@ -32,13 +32,13 @@ export function ResumeCard() {
     <AnimatePresence>
       <motion.section
         aria-label="Resume prior working session"
-        initial={{ opacity: 0, y: -10, scale: 0.99 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: -8, scale: 0.99 }}
-        transition={{ type: "spring", stiffness: 380, damping: 32, bounce: 0 }}
+        initial={{ opacity: 0, y: -6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -6 }}
+        transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
         className="mx-auto mt-3 max-w-[1600px] px-4"
       >
-        <div className="flex flex-col gap-3 rounded-xl border border-[#E85D3F]/45 bg-[#121317] p-4 shadow-xl sm:flex-row sm:items-center sm:justify-between">
+        <div className="liquid-glass flex flex-col gap-3 rounded-2xl border-[#FF6B4A]/40 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span
