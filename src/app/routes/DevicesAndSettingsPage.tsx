@@ -1,10 +1,16 @@
-import { ArrowLeft, Laptop, LogOut, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Laptop, LogOut, ShieldAlert, ShieldCheck, Trash2, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ContinuityRail } from "@/components/continuity/ContinuityRail";
 import { ChordTabs } from "@/components/ui/ChordTabs";
 import { TactileButton } from "@/components/ui/TactileButton";
 import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
+import {
+  listUserDevicesService,
+  revokeDeviceService,
+} from "@/modules/auth/services/auth.service";
+import type { RegisteredDeviceRecord } from "@/modules/auth/types/auth.types";
 import { useSyncWaveStore } from "@/stores/syncwave-store";
 import type { WorkspaceRole } from "@/types/continuity";
 
@@ -25,12 +31,41 @@ export function DevicesAndSettingsPage() {
     loadWorkspace,
   } = useSyncWaveStore();
 
+  const { profile, updateProfile } = useAuth();
   const [nameInput, setNameInput] = useState(deviceName);
+  const [displayNameInput, setDisplayNameInput] = useState(profile?.display_name ?? "");
+  const [profileNotice, setProfileNotice] = useState<string | null>(null);
+  const [cloudDevices, setCloudDevices] = useState<RegisteredDeviceRecord[]>([]);
   const [roleError, setRoleError] = useState<string | null>(null);
 
   useEffect(() => {
     void loadWorkspace(DEMO_WORKSPACE_ID);
   }, [loadWorkspace]);
+
+  useEffect(() => {
+    setDisplayNameInput(profile?.display_name ?? "");
+  }, [profile]);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setCloudDevices([]);
+      return;
+    }
+    void listUserDevicesService(user.id).then(setCloudDevices);
+  }, [user]);
+
+  const handleSaveProfile = async () => {
+    setProfileNotice(null);
+    const res = await updateProfile(displayNameInput);
+    setProfileNotice(res.error ?? res.message ?? "Saved.");
+  };
+
+  const handleRevokeDevice = async (rowId: string) => {
+    if (!user?.id) return;
+    await revokeDeviceService(user.id, rowId);
+    const updated = await listUserDevicesService(user.id);
+    setCloudDevices(updated);
+  };
 
   const hasUnsynced = outbox.length > 0 || Boolean(contextSync?.contextDirty);
 
@@ -64,6 +99,30 @@ export function DevicesAndSettingsPage() {
             Devices &amp; Continuity Settings
           </h1>
         </div>
+
+        {/* User Profile */}
+        <section className="rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-5 space-y-3">
+          <h2 className="flex items-center gap-2 font-mono-head text-sm font-semibold text-[#F5F7FA]">
+            <User className="h-4 w-4 text-[#C65A35]" aria-hidden="true" />
+            User Profile
+          </h2>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-xs">
+              <span className="mb-1 block text-[#BFC6D1]">Display name</span>
+              <input
+                type="text"
+                value={displayNameInput}
+                onChange={(e) => setDisplayNameInput(e.target.value)}
+                placeholder="Your name"
+                className="rounded-md border border-[rgba(191,198,209,0.18)] bg-[#18191F] px-3 py-1.5 text-base sm:text-xs text-[#F5F7FA] focus:border-[#C65A35] focus:outline-none"
+              />
+            </label>
+            <TactileButton size="sm" variant="primary" onClick={() => void handleSaveProfile()}>
+              Save profile
+            </TactileButton>
+          </div>
+          {profileNotice && <p className="text-xs text-[#B8F34A]">{profileNotice}</p>}
+        </section>
 
         {/* This Device */}
         <section className="rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-5 space-y-3">
@@ -138,11 +197,52 @@ export function DevicesAndSettingsPage() {
         {/* Registered Devices */}
         <section className="rounded-xl border border-[rgba(191,198,209,0.18)] bg-[#090A0C] p-5 space-y-3">
           <h2 className="font-mono-head text-sm font-semibold text-[#F5F7FA]">
-            Registered Cloud Devices ({remoteDevices.length})
+            Registered Cloud Devices ({cloudDevices.length || remoteDevices.length})
           </h2>
-          {remoteDevices.length === 0 ? (
+          {cloudDevices.length > 0 ? (
+            <ul className="space-y-2">
+              {cloudDevices.map((d) => (
+                <li
+                  key={d.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[rgba(191,198,209,0.18)] bg-[#18191F] p-3 text-xs"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="text-[#F5F7FA]">
+                        {d.device_name} {d.installation_id === deviceId && "(this device)"}
+                      </strong>
+                      {d.revoked_at ? (
+                        <span className="rounded bg-[#F07178]/15 px-2 py-0.5 text-[10px] font-medium text-[#F07178]">
+                          Revoked
+                        </span>
+                      ) : (
+                        <span className="rounded bg-[#B8F34A]/15 px-2 py-0.5 text-[10px] font-medium text-[#B8F34A]">
+                          Active
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[#A4ABB5] tabular-nums">
+                      {[d.device_type, d.browser_name, d.os_name].filter(Boolean).join(" · ") ||
+                        "Browser"}
+                      {" · "}Last seen {new Date(d.last_seen_at).toLocaleString()}
+                    </p>
+                  </div>
+                  {!d.revoked_at && d.installation_id !== deviceId && (
+                    <TactileButton
+                      size="sm"
+                      variant="danger"
+                      onClick={() => void handleRevokeDevice(d.id)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Revoke
+                    </TactileButton>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : remoteDevices.length === 0 ? (
             <p className="text-xs text-[#BFC6D1]">
-              No remote devices recorded yet. Sign in on a second browser context to inspect its last-seen and pending counts.
+              No other registered devices recorded yet. Sign in on a second device to view its status.
             </p>
           ) : (
             <ul className="space-y-2">
@@ -159,10 +259,6 @@ export function DevicesAndSettingsPage() {
                       Last seen: {new Date(d.lastSeenAt).toLocaleString()}
                     </span>
                   </div>
-                  <p className="mt-1 text-[#BFC6D1] tabular-nums">
-                    Pending doc commits: {d.lastReportedPendingDocs ?? "unknown"} ·
-                    Context seq: {d.lastReportedContextSeq ?? "unknown"}
-                  </p>
                 </li>
               ))}
             </ul>

@@ -495,6 +495,8 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
         }
       });
       sub = data.subscription;
+    } else {
+      set({ authChecked: true });
     }
 
     return () => {
