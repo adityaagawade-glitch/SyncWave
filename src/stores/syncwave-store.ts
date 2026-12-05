@@ -24,6 +24,11 @@ import {
   DEMO_WORKSPACE_ID,
 } from "@/engine/workspace-adapter/seed-data";
 import { detectViewportClass } from "@/engine/workspace-adapter/studio-adapter";
+import {
+  recordPublishStepProgress,
+  recordPublishSubmissionOutcome,
+} from "@/modules/action-ledger/action-ledger.service";
+import { recordContinuityEvent } from "@/modules/continuity-guardian/guardian.engine";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import {
   commitOperationToCloud,
@@ -582,12 +587,29 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
   },
 
   setSimulatedOffline: (offline) => {
+    const { workspaceId, deviceId, user, outbox } = get();
     set({ simulatedOffline: offline });
     if (offline) {
       set({ syncState: "offline", realtimeStatus: "polling_fallback" });
+      void recordContinuityEvent(db, {
+        workspaceId,
+        deviceId,
+        userId: user?.id,
+        eventType: "NETWORK_INTERRUPTED",
+        riskLevel: outbox.length > 0 ? "high" : "medium",
+        summary: `Network disconnected locally (${outbox.length} queued commit(s)).`,
+      });
     } else {
-      const hasPending = get().outbox.length > 0;
+      const hasPending = outbox.length > 0;
       set({ syncState: hasPending ? "pending" : "idle" });
+      void recordContinuityEvent(db, {
+        workspaceId,
+        deviceId,
+        userId: user?.id,
+        eventType: "NETWORK_RECONNECTED",
+        riskLevel: "low",
+        summary: "Connectivity restored; resuming cloud outbox drain.",
+      });
       void get().drainSyncQueues();
       void get().refreshFromCloud();
     }
@@ -1348,6 +1370,13 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
     };
     const { latencyMs, meta } = await commitContextLocally(db, nextCtx);
     set({ context: { ...nextCtx, seq: meta.contextSeq }, contextSync: meta, lastWriteLatencyMs: latencyMs });
+    void recordPublishStepProgress(
+      db,
+      get().workspaceId,
+      get().deviceId,
+      step,
+      get().user?.id
+    );
     void get().drainSyncQueues();
   },
 
@@ -1669,6 +1698,15 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       syncState: get().simulatedOffline ? "offline" : "pending",
     });
     await get().updatePublishWizard(4, { acknowledgedDemo: true });
+    const offlineNow = get().simulatedOffline || !get().browserOnline;
+    await recordPublishSubmissionOutcome(
+      db,
+      workspaceId,
+      deviceId,
+      offlineNow ? "unknown" : "completed",
+      offlineNow ? "Queued locally offline — verify cloud confirmation before retrying." : undefined,
+      get().user?.id
+    );
     void get().drainSyncQueues();
   },
 

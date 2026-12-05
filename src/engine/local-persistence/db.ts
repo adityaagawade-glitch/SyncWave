@@ -47,6 +47,52 @@ export interface CorruptRecordRow {
   quarantinedAt: number;
 }
 
+export interface LocalActionLedgerRow {
+  id: string;
+  workspaceId: string;
+  deviceId: string;
+  actionType: string;
+  status:
+    | "not_started"
+    | "in_progress"
+    | "completed"
+    | "failed"
+    | "awaiting_confirmation"
+    | "unknown";
+  currentStep: number;
+  steps: {
+    id: string;
+    name: string;
+    status: "pending" | "running" | "completed" | "failed" | "unknown";
+    completedAt?: string;
+    error?: string;
+  }[];
+  idempotencyKey: string;
+  externalReference?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LocalContinuityEventRow {
+  id: string;
+  workspaceId: string;
+  deviceId: string;
+  eventType:
+    | "NETWORK_INTERRUPTED"
+    | "NETWORK_RECONNECTED"
+    | "UNSYNCED_DRAFT_DETECTED"
+    | "CHECKPOINT_INCOMPLETE"
+    | "SYNC_FAILURE"
+    | "CONFLICT_DETECTED"
+    | "DEVICE_REVOKED"
+    | "RECOVERY_COMPLETED";
+  riskLevel: "low" | "medium" | "high";
+  summary: string;
+  eventData?: Record<string, unknown>;
+  resolvedAt?: string;
+  createdAt: string;
+}
+
 export class SyncWaveDB extends Dexie {
   workspaces!: Table<LocalWorkspaceRow, string>;
   snapshots!: Table<CheckpointRecord, string>;
@@ -57,6 +103,8 @@ export class SyncWaveDB extends Dexie {
   deviceMetadata!: Table<DeviceMetadataRow, string>;
   meta!: Table<MetaRow, string>;
   corrupt!: Table<CorruptRecordRow, string>;
+  actionLedger!: Table<LocalActionLedgerRow, string>;
+  continuityEvents!: Table<LocalContinuityEventRow, string>;
 
   constructor(name = "syncwave-continuity-v1") {
     super(name);
@@ -70,6 +118,19 @@ export class SyncWaveDB extends Dexie {
       deviceMetadata: "deviceId",
       meta: "key",
       corrupt: "id, table, quarantinedAt",
+    });
+    this.version(2).stores({
+      workspaces: "workspaceId, updatedAt",
+      snapshots: "id, workspaceId, kind, revision, createdAt",
+      outbox: "operationId, workspaceId, status, logicalOrder, createdAt",
+      conflicts: "id, workspaceId, operationId, resolved, createdAt",
+      contexts: "key, workspaceId, deviceId, updatedAt",
+      contextSync: "workspaceId",
+      deviceMetadata: "deviceId",
+      meta: "key",
+      corrupt: "id, table, quarantinedAt",
+      actionLedger: "id, workspaceId, status, updatedAt",
+      continuityEvents: "id, workspaceId, eventType, createdAt",
     });
   }
 }

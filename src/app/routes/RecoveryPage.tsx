@@ -1,14 +1,38 @@
-import { ArrowLeft, Cloud, Download, HardDrive, RotateCcw } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Cloud,
+  Download,
+  HardDrive,
+  RotateCcw,
+  ShieldCheck,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ContinuityRail } from "@/components/continuity/ContinuityRail";
 import { TactileButton } from "@/components/ui/TactileButton";
-import { db, exportLocalWorkspaceBundle } from "@/engine/local-persistence/db";
+import {
+  db,
+  exportLocalWorkspaceBundle,
+  type LocalActionLedgerRow,
+  type LocalContinuityEventRow,
+} from "@/engine/local-persistence/db";
 import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
 import {
   fetchCloudActivity,
   fetchCloudRevisions,
 } from "@/integrations/supabase/sync-transport";
+import {
+  getSafeResumeGuidance,
+  loadOrCreatePublishAction,
+} from "@/modules/action-ledger/action-ledger.service";
+import {
+  computeRecoveryRisk,
+  evaluateContextCompleteness,
+  listContinuityEvents,
+} from "@/modules/continuity-guardian/guardian.engine";
 import { useSyncWaveStore } from "@/stores/syncwave-store";
 import type { WorkspaceDocument } from "@/types/continuity";
 
@@ -36,16 +60,24 @@ export function RecoveryPage() {
 
   const {
     document: currentDoc,
+    context,
+    outbox,
+    serverRevision,
+    deviceId,
+    deviceName,
     snapshots,
     role,
     user,
     simulatedOffline,
+    browserOnline,
     loadWorkspace,
     restoreRevision,
   } = useSyncWaveStore();
 
   const [cloudRevs, setCloudRevs] = useState<CloudRevisionRow[]>([]);
   const [activity, setActivity] = useState<CloudActivityRow[]>([]);
+  const [continuityEvents, setContinuityEvents] = useState<LocalContinuityEventRow[]>([]);
+  const [publishAction, setPublishAction] = useState<LocalActionLedgerRow | null>(null);
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const [restoredBanner, setRestoredBanner] = useState<string | null>(null);
   const [previewDoc, setPreviewDoc] = useState<{
@@ -56,6 +88,14 @@ export function RecoveryPage() {
 
   useEffect(() => {
     void loadWorkspace(targetId);
+    void listContinuityEvents(db, targetId).then(setContinuityEvents);
+    void loadOrCreatePublishAction(
+      db,
+      targetId,
+      deviceId,
+      context.publishWizard?.step ?? 1,
+      currentDoc.publishState.status === "published"
+    ).then(setPublishAction);
     if (user && !simulatedOffline) {
       void fetchCloudRevisions(targetId).then((rows) =>
         setCloudRevs(rows as CloudRevisionRow[])
@@ -64,7 +104,26 @@ export function RecoveryPage() {
         setActivity(rows as CloudActivityRow[])
       );
     }
-  }, [loadWorkspace, simulatedOffline, targetId, user]);
+  }, [
+    loadWorkspace,
+    simulatedOffline,
+    targetId,
+    user,
+    deviceId,
+    context.publishWizard?.step,
+    currentDoc.publishState.status,
+  ]);
+
+  const completeness = evaluateContextCompleteness(context);
+  const latestCloudTs = cloudRevs[0]?.created_at ? Date.parse(cloudRevs[0].created_at) : Date.now();
+  const risk = computeRecoveryRisk({
+    pendingOperations: outbox.length,
+    unsyncedDrafts: Object.keys(context.drafts).length,
+    contextCompletenessRatio: completeness.ratio,
+    secondsSinceLastCloudCheckpoint: Math.max(0, (Date.now() - latestCloudTs) / 1000),
+    connectivityAvailable: browserOnline && !simulatedOffline,
+  });
+  const actionGuidance = publishAction ? getSafeResumeGuidance(publishAction) : null;
 
   const handleExport = async () => {
     const json = await exportLocalWorkspaceBundle(db, targetId);
@@ -102,10 +161,10 @@ export function RecoveryPage() {
             </Link>
             <div>
               <h1 className="font-mono-head text-lg font-bold text-[#F5F7FA]">
-                Recovery Centre &amp; Revision History
+                Recovery Intelligence Centre
               </h1>
               <p className="text-xs text-[#BFC6D1]">
-                Local IndexedDB checkpoints and immutable cloud revisions tracked separately.
+                Unified view of Continuity Guardian risk, Action Ledger progress, local checkpoints, and cloud revisions.
               </p>
             </div>
           </div>
@@ -117,10 +176,111 @@ export function RecoveryPage() {
         </div>
 
         {restoredBanner && (
-          <div className="rounded-lg border border-[#B8F34A]/40 bg-[#B8F34A]/15 px-4 py-2.5 text-xs text-[#6CD4A0]">
+          <div className="rounded-lg border border-[#B8F34A]/40 bg-[#B8F34A]/15 px-4 py-2.5 text-xs text-[#B8F34A]">
             {restoredBanner}
           </div>
         )}
+
+        {/* Unified Recovery Intelligence Summary */}
+        <section className="silver-glass-elevated rounded-2xl p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <ShieldCheck
+                  className={`h-4 w-4 ${
+                    risk.riskLevel === "low" ? "text-[#B8F34A]" : "text-[#EAB45B]"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#A4ABB5]">
+                  Continuity Guardian · {risk.riskLevel.toUpperCase()} RISK ({risk.score}/100)
+                </span>
+              </div>
+              <h2 className="mt-1.5 text-base font-bold text-[#F2F3F5]">
+                {currentDoc.title} — {risk.headline}
+              </h2>
+              <p className="mt-1 text-xs text-[#A4ABB5]">
+                Active session on {deviceName}. {risk.summary}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl bg-[#090A0C] p-3">
+              <p className="text-[11px] text-[#777F8B]">Context completeness</p>
+              <p className="mt-1 text-lg font-bold text-[#F2F3F5] tabular-nums">
+                {completeness.captured}/{completeness.total}
+              </p>
+            </div>
+            <div className="rounded-xl bg-[#090A0C] p-3">
+              <p className="text-[11px] text-[#777F8B]">Pending operations</p>
+              <p className="mt-1 text-lg font-bold text-[#EAB45B] tabular-nums">
+                {outbox.length}
+              </p>
+            </div>
+            <div className="rounded-xl bg-[#090A0C] p-3">
+              <p className="text-[11px] text-[#777F8B]">Latest cloud revision</p>
+              <p className="mt-1 text-lg font-bold text-[#B8F34A] tabular-nums">
+                #{serverRevision}
+              </p>
+            </div>
+            <div className="rounded-xl bg-[#090A0C] p-3">
+              <p className="text-[11px] text-[#777F8B]">Publish action progress</p>
+              <p className="mt-1 text-lg font-bold text-[#F2F3F5] tabular-nums">
+                {actionGuidance ? `${actionGuidance.completedCount}/${actionGuidance.totalSteps}` : "0/4"}
+              </p>
+            </div>
+          </div>
+
+          {actionGuidance && (
+            <div
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                actionGuidance.requiresVerification
+                  ? "border-[#EAB45B]/45 bg-[#EAB45B]/10 text-[#EAB45B]"
+                  : "border-[rgba(191,198,209,0.16)] bg-[#090A0C] text-[#A4ABB5]"
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                {actionGuidance.requiresVerification ? (
+                  <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#B8F34A]" aria-hidden="true" />
+                )}
+                <span>
+                  <strong className="text-[#F2F3F5]">Action Ledger:</strong> {actionGuidance.message}
+                </span>
+              </span>
+              <Link to={`/app/w/${targetId}`} className="font-semibold text-[#C65A35] hover:underline">
+                Open in Studio →
+              </Link>
+            </div>
+          )}
+
+          {continuityEvents.length > 0 && (
+            <div className="border-t border-[rgba(191,198,209,0.14)] pt-3">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#F2F3F5]">
+                <Activity className="h-3.5 w-3.5 text-[#C65A35]" aria-hidden="true" />
+                Continuity Guardian Timeline ({continuityEvents.length})
+              </p>
+              <ul className="space-y-1.5 max-h-36 overflow-y-auto text-xs">
+                {continuityEvents.slice(0, 6).map((evt) => (
+                  <li
+                    key={evt.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#090A0C] px-3 py-1.5"
+                  >
+                    <span className="text-[#F2F3F5]">
+                      <span className="font-mono text-[10px] text-[#C65A35]">{evt.eventType}</span>{" "}
+                      · {evt.summary}
+                    </span>
+                    <span className="text-[11px] text-[#777F8B] tabular-nums">
+                      {new Date(evt.createdAt).toLocaleTimeString()}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Local Checkpoints */}

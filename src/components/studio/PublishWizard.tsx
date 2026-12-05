@@ -1,7 +1,12 @@
-import { CheckCircle2, Copy, ExternalLink, Rocket } from "lucide-react";
-import { useState } from "react";
+import { AlertTriangle, CheckCircle2, Copy, ExternalLink, Rocket } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { TactileButton } from "@/components/ui/TactileButton";
+import { db, type LocalActionLedgerRow } from "@/engine/local-persistence/db";
+import {
+  getSafeResumeGuidance,
+  loadOrCreatePublishAction,
+} from "@/modules/action-ledger/action-ledger.service";
 import { useSyncWaveStore } from "@/stores/syncwave-store";
 
 const STEPS = [
@@ -17,11 +22,13 @@ export function PublishWizard() {
     document: doc,
     context,
     role,
+    deviceId,
     updatePublishWizard,
     publishWorkspaceDemo,
   } = useSyncWaveStore();
 
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [ledgerAction, setLedgerAction] = useState<LocalActionLedgerRow | null>(null);
 
   const wizard = context.publishWizard ?? {
     step: 1 as const,
@@ -33,6 +40,18 @@ export function PublishWizard() {
     },
   };
   const step = wizard.step;
+
+  useEffect(() => {
+    void loadOrCreatePublishAction(
+      db,
+      workspaceId,
+      deviceId,
+      step,
+      doc.publishState.status === "published"
+    ).then(setLedgerAction);
+  }, [workspaceId, deviceId, step, doc.publishState.status]);
+
+  const guidance = ledgerAction ? getSafeResumeGuidance(ledgerAction) : null;
   const readOnly = role === "viewer";
   const publishedUrl =
     typeof window !== "undefined"
@@ -66,6 +85,29 @@ export function PublishWizard() {
           </span>
         )}
       </div>
+
+      {/* Action Ledger Safe Resume Status */}
+      {guidance && (
+        <div
+          className={`mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+            guidance.requiresVerification
+              ? "border-[#EAB45B]/40 bg-[#EAB45B]/10 text-[#EAB45B]"
+              : "border-[rgba(191,198,209,0.16)] bg-[#090A0C] text-[#A4ABB5]"
+          }`}
+        >
+          <span className="inline-flex items-center gap-2">
+            {guidance.requiresVerification && (
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              <strong className="text-[#F2F3F5]">
+                Action Ledger ({guidance.completedCount}/{guidance.totalSteps}):
+              </strong>{" "}
+              {guidance.message}
+            </span>
+          </span>
+        </div>
+      )}
 
       {/* Stepper */}
       <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
