@@ -2,6 +2,8 @@ import { ArrowRight, History, Laptop, Settings } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ContinuityRail } from "@/components/continuity/ContinuityRail";
+import { ReconstructionReport } from "@/components/continuity/ReconstructionReport";
+import { ResumeCard } from "@/components/continuity/ResumeCard";
 import { TactileButton } from "@/components/ui/TactileButton";
 import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
 import { useSyncWaveStore } from "@/stores/syncwave-store";
@@ -11,10 +13,7 @@ export function DashboardHomePage() {
     workspaceId,
     document,
     context,
-    localRevision,
-    serverRevision,
     outbox,
-    contextSync,
     remoteDevices,
     deviceId,
     loadWorkspace,
@@ -25,19 +24,22 @@ export function DashboardHomePage() {
   }, [loadWorkspace]);
 
   const otherDevices = remoteDevices.filter((d) => d.deviceId !== deviceId);
+  const draftCount = Object.keys(context.drafts).length;
 
   return (
-    <div className="min-h-screen bg-[#0B1120] text-[#F8FAFC]">
+    <div className="min-h-screen bg-[#0B0B0D] text-[#F4F3EF]">
       <ContinuityRail />
+      <ResumeCard />
+      <ReconstructionReport />
 
       <main className="mx-auto max-w-5xl px-4 py-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-mono-head text-2xl font-bold text-white">
+            <h1 className="font-mono-head text-2xl font-bold tracking-tight text-[#F4F3EF]">
               Workspaces
             </h1>
-            <p className="text-xs text-[#94A3B8]">
-              Select a workspace to resume its exact workflow stage, drafts, and pending operations.
+            <p className="text-xs text-[#9B9DA6]">
+              Resume any active workspace with its stage, uncommitted drafts, and pending queue intact.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -56,29 +58,34 @@ export function DashboardHomePage() {
           </div>
         </div>
 
-        <article className="rounded-xl border border-[#2A3752] bg-[#161F33] p-6">
+        <article className="rounded-xl border border-[#272932] bg-[#121317] p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-mono-head text-lg font-semibold text-white">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-mono-head text-lg font-semibold text-[#F4F3EF]">
                   {document.title}
                 </h2>
-                <span className="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium text-blue-300">
+                <span className="rounded-full border border-[#393C48] bg-[#18191F] px-2.5 py-0.5 text-xs font-medium text-[#F4F3EF]">
                   Stage: {context.workflowStage}
                 </span>
+                {draftCount > 0 && (
+                  <span className="rounded-full bg-[#E59A2B]/15 px-2.5 py-0.5 text-xs font-medium text-[#F5C065]">
+                    {draftCount} unsaved draft(s)
+                  </span>
+                )}
               </div>
-              <p className="text-xs text-[#94A3B8] tabular-nums">
-                Local rev #{localRevision} · Cloud rev #{serverRevision} · Document outbox:{" "}
-                {outbox.length} · Context seq: {contextSync?.contextSeq ?? context.seq} (
-                {contextSync?.contextDirty ? "dirty" : "clean"})
+
+              <p className="text-xs text-[#9B9DA6] tabular-nums">
+                {document.widgets.length} widgets · {outbox.length > 0 ? `${outbox.length} queued change(s)` : "Synced to latest state"}
               </p>
+
               {otherDevices.length > 0 && (
-                <p className="text-xs text-amber-300">
-                  Other devices:{" "}
+                <p className="text-xs text-[#F5C065]">
+                  Changes reported on other device:{" "}
                   {otherDevices
                     .map(
                       (d) =>
-                        `${d.deviceName} (last seen ${new Date(d.lastSeenAt).toLocaleTimeString()}, last reported ${d.lastReportedPendingDocs ?? "unknown"} doc pending)`
+                        `${d.deviceName} (${d.lastReportedPendingDocs ?? 0} pending)`
                     )
                     .join(" · ")}
                 </p>
@@ -86,13 +93,13 @@ export function DashboardHomePage() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Link to={`/app/recovery/${workspaceId}`}>
+              <Link to={`/app/w/${workspaceId}/recovery`}>
                 <TactileButton variant="secondary" size="md">
                   <History className="h-4 w-4" aria-hidden="true" />
                   Recovery Centre
                 </TactileButton>
               </Link>
-              <Link to={`/app/workspaces/${workspaceId}`}>
+              <Link to={`/app/w/${workspaceId}`}>
                 <TactileButton variant="primary" size="md">
                   Continue Working
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />

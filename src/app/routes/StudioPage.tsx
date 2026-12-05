@@ -1,4 +1,4 @@
-import { Lock, Plus, Search, SlidersHorizontal, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronDown, Lock, Plus, Redo2, Search, SlidersHorizontal, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -10,14 +10,20 @@ import { ResumeCard } from "@/components/continuity/ResumeCard";
 import { InspectorPanel } from "@/components/studio/InspectorPanel";
 import { PublishWizard } from "@/components/studio/PublishWizard";
 import { WidgetCard } from "@/components/studio/WidgetCard";
-import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 import { TactileButton } from "@/components/ui/TactileButton";
 import { UndoNotice } from "@/components/ui/UndoNotice";
 import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
 import { useSyncWaveStore } from "@/stores/syncwave-store";
-import type { WorkflowStage } from "@/types/continuity";
+import type { DashboardWidget, WorkflowStage } from "@/types/continuity";
 
 const STAGES: WorkflowStage[] = ["Data", "Layout", "Style", "Review", "Publish"];
+const WIDGET_TYPES: { type: DashboardWidget["type"]; label: string }[] = [
+  { type: "kpi", label: "KPI Metric" },
+  { type: "bar_chart", label: "Bar Chart" },
+  { type: "line_chart", label: "Line Chart" },
+  { type: "table", label: "Data Table" },
+  { type: "note", label: "Ops Note" },
+];
 
 export function StudioPage() {
   const { workspaceId } = useParams();
@@ -25,12 +31,16 @@ export function StudioPage() {
   const targetId = workspaceId ?? searchParams.get("ws") ?? DEMO_WORKSPACE_ID;
 
   const {
-    document,
+    document: doc,
     context,
     role,
     lastUndoNotice,
+    undoStack,
+    redoStack,
     clearUndoNotice,
     triggerUndoNotice,
+    undoDocument,
+    redoDocument,
     loadWorkspace,
     setWorkflowStage,
     selectWidget,
@@ -41,23 +51,40 @@ export function StudioPage() {
     moveResizeWidget,
     duplicateWidget,
     deleteWidget,
-    resetDemoData,
   } = useSyncWaveStore();
 
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
 
   useEffect(() => {
     void loadWorkspace(targetId);
   }, [loadWorkspace, targetId]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        e.preventDefault();
+        if (e.shiftKey) {
+          void redoDocument();
+        } else {
+          void undoDocument();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [redoDocument, undoDocument]);
+
   const readOnly = role === "viewer";
   const searchTerm = (context.navigation.search ?? "").trim().toLowerCase();
-  const visibleWidgets = document.widgets.filter((w) =>
+  const visibleWidgets = doc.widgets.filter((w) =>
     searchTerm ? w.title.toLowerCase().includes(searchTerm) : true
   );
 
   return (
-    <div className="min-h-screen bg-[#0B1120] text-[#F8FAFC] pb-20">
+    <div className="min-h-screen bg-[#0B0B0D] text-[#F4F3EF] pb-20">
       <ContinuityRail />
       <ResumeCard />
       <ReconstructionReport />
@@ -66,21 +93,21 @@ export function StudioPage() {
 
       <main className="mx-auto max-w-[1600px] px-4 pt-4">
         {readOnly && (
-          <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+          <div className="mb-3 flex items-center gap-2 rounded-lg border border-[#E59A2B]/40 bg-[#E59A2B]/10 px-3.5 py-2 text-xs text-[#F5C065]">
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
-              <strong>Viewer mode active:</strong> Document edits are locked by server role, while your unsaved inspector drafts remain safely preserved in local context.
+              <strong>Viewer mode active:</strong> Document commits are locked by server role; unsaved drafts remain preserved locally.
             </span>
           </div>
         )}
 
-        {/* Top Studio Toolbar: Workflow Stages + Filters + Demo Reset */}
-        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-[#2A3752] bg-[#0F172A] p-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="mr-2 font-mono-head text-sm font-semibold text-white">
-              {document.title}
+        {/* Calm Studio Toolbar */}
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-[#272932] bg-[#121317] p-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-mono-head text-sm font-semibold tracking-tight text-[#F4F3EF]">
+              {doc.title}
             </h1>
-            <nav aria-label="Workflow stages" className="flex flex-wrap gap-1 rounded-lg bg-[#161F33] p-1">
+            <nav aria-label="Workflow stages" className="flex flex-wrap gap-1 rounded-lg border border-[#272932] bg-[#0B0B0D] p-1">
               {STAGES.map((stage) => {
                 const active = context.workflowStage === stage;
                 return (
@@ -89,14 +116,14 @@ export function StudioPage() {
                     type="button"
                     onClick={() => void setWorkflowStage(stage)}
                     className={`relative rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                      active ? "text-white" : "text-[#94A3B8] hover:text-white"
+                      active ? "text-[#0B0B0D]" : "text-[#9B9DA6] hover:text-[#F4F3EF]"
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="studio-stage-pill"
                         transition={{ type: "spring", stiffness: 420, damping: 34, bounce: 0 }}
-                        className="absolute inset-0 rounded-md bg-[#3B82F6]"
+                        className="absolute inset-0 rounded-md bg-[#F4F3EF]"
                       />
                     )}
                     <span className="relative z-10">{stage}</span>
@@ -108,14 +135,14 @@ export function StudioPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative flex items-center">
-              <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#64748B]" aria-hidden="true" />
+              <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#676973]" aria-hidden="true" />
               <input
                 type="search"
                 aria-label="Search widgets"
                 value={context.navigation.search ?? ""}
                 onChange={(e) => void setSearch(e.target.value)}
                 placeholder="Filter widgets…"
-                className="h-8 w-40 rounded-md border border-[#334155] bg-[#161F33] pl-8 pr-2.5 text-base sm:text-xs text-white placeholder:text-[#64748B] focus:border-blue-400 focus:outline-none"
+                className="h-8 w-36 rounded-md border border-[#272932] bg-[#18191F] pl-8 pr-2.5 text-base sm:text-xs text-[#F4F3EF] placeholder:text-[#676973] focus:border-[#E85D3F] focus:outline-none"
               />
             </label>
 
@@ -125,7 +152,7 @@ export function StudioPage() {
               onChange={(e) =>
                 void setFilters({ ...context.navigation.filters, region: e.target.value })
               }
-              className="h-8 rounded-md border border-[#334155] bg-[#161F33] px-2.5 text-base sm:text-xs text-white"
+              className="h-8 rounded-md border border-[#272932] bg-[#18191F] px-2.5 text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
             >
               <option value="All">All Regions</option>
               <option value="North America">North America</option>
@@ -134,18 +161,54 @@ export function StudioPage() {
               <option value="LATAM">LATAM</option>
             </select>
 
-            <div className="flex items-center rounded-md border border-[#334155] bg-[#161F33]">
+            <select
+              aria-label="Date range filter"
+              value={context.navigation.filters.dateRange ?? "Q4 Full"}
+              onChange={(e) =>
+                void setFilters({ ...context.navigation.filters, dateRange: e.target.value })
+              }
+              className="hidden sm:block h-8 rounded-md border border-[#272932] bg-[#18191F] px-2.5 text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
+            >
+              <option value="Q4 Full">Q4 Full</option>
+              <option value="Oct–Nov">Oct–Nov</option>
+              <option value="Dec Only">Dec Only</option>
+            </select>
+
+            <div className="flex items-center rounded-md border border-[#272932] bg-[#18191F]">
+              <button
+                type="button"
+                aria-label="Undo change"
+                title={undoStack.length > 0 ? `Undo: ${undoStack[undoStack.length - 1].summary}` : "Nothing to undo"}
+                disabled={readOnly || undoStack.length === 0}
+                onClick={() => void undoDocument()}
+                className="p-1.5 text-[#9B9DA6] hover:text-[#F4F3EF] disabled:opacity-35 cursor-pointer"
+              >
+                <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Redo change"
+                title={redoStack.length > 0 ? `Redo: ${redoStack[redoStack.length - 1].summary}` : "Nothing to redo"}
+                disabled={readOnly || redoStack.length === 0}
+                onClick={() => void redoDocument()}
+                className="p-1.5 text-[#9B9DA6] hover:text-[#F4F3EF] disabled:opacity-35 cursor-pointer"
+              >
+                <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex items-center rounded-md border border-[#272932] bg-[#18191F]">
               <button
                 type="button"
                 aria-label="Zoom out"
                 onClick={() =>
                   void setViewportZoom(Math.max(0.6, Math.round((context.viewport.zoom - 0.1) * 10) / 10))
                 }
-                className="p-1.5 text-[#94A3B8] hover:text-white cursor-pointer"
+                className="p-1.5 text-[#9B9DA6] hover:text-[#F4F3EF] cursor-pointer"
               >
                 <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
-              <span className="px-2 font-mono-head text-[11px] tabular-nums text-[#CBD5E1]">
+              <span className="px-2 font-code text-[11px] tabular-nums text-[#9B9DA6]">
                 {Math.round(context.viewport.zoom * 100)}%
               </span>
               <button
@@ -154,27 +217,42 @@ export function StudioPage() {
                 onClick={() =>
                   void setViewportZoom(Math.min(1.5, Math.round((context.viewport.zoom + 0.1) * 10) / 10))
                 }
-                className="p-1.5 text-[#94A3B8] hover:text-white cursor-pointer"
+                className="p-1.5 text-[#9B9DA6] hover:text-[#F4F3EF] cursor-pointer"
               >
                 <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
 
             {!readOnly && (
-              <TactileButton
-                size="sm"
-                variant="secondary"
-                onClick={() => void addWidget("kpi")}
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Add KPI
-              </TactileButton>
+              <div className="relative">
+                <TactileButton
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setAddMenuOpen((v) => !v)}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add
+                  <ChevronDown className="h-3 w-3 opacity-70" aria-hidden="true" />
+                </TactileButton>
+                {addMenuOpen && (
+                  <div className="absolute right-0 top-9 z-40 w-36 rounded-lg border border-[#393C48] bg-[#121317] p-1 shadow-xl">
+                    {WIDGET_TYPES.map((wt) => (
+                      <button
+                        key={wt.type}
+                        type="button"
+                        onClick={() => {
+                          setAddMenuOpen(false);
+                          void addWidget(wt.type);
+                        }}
+                        className="block w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#F4F3EF] hover:bg-[#20222A] cursor-pointer"
+                      >
+                        {wt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
-
-            <HoldToConfirmButton
-              label="Hold to Reset Demo"
-              onConfirm={() => void resetDemoData()}
-            />
 
             <TactileButton
               size="sm"
@@ -188,14 +266,14 @@ export function StudioPage() {
           </div>
         </div>
 
-        {/* Main Studio Grid + Desktop Inspector */}
+        {/* Canvas + Quiet Right Inspector */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
           <div className="space-y-4">
             {context.workflowStage === "Publish" && <PublishWizard />}
 
             {visibleWidgets.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#2A3752] bg-[#0F172A]/60 p-8 text-center text-xs text-[#94A3B8]">
-                No widgets match filter &ldquo;{context.navigation.search}&rdquo;. Clear the search filter or add a new widget.
+              <div className="rounded-xl border border-dashed border-[#272932] bg-[#121317] p-8 text-center text-xs text-[#9B9DA6]">
+                No widgets match &ldquo;{context.navigation.search}&rdquo;. Clear the search filter or add a widget.
               </div>
             ) : (
               <section
@@ -204,7 +282,7 @@ export function StudioPage() {
                   transform: `scale(${context.viewport.zoom})`,
                   transformOrigin: "top left",
                 }}
-                className="grid grid-cols-1 gap-4 md:grid-cols-12"
+                className="grid grid-cols-1 gap-4 md:grid-cols-12 touch-pan-y"
               >
                 {visibleWidgets.map((widget) => (
                   <WidgetCard
@@ -241,23 +319,22 @@ export function StudioPage() {
         </div>
       </main>
 
-      {/* Tablet/Mobile Bottom Sheet Inspector Adaptation */}
+      {/* Responsive Tablet/Phone Bottom Sheet Inspector */}
       {mobileInspectorOpen && (
-        <div className="fixed inset-x-0 bottom-0 z-40 max-h-[70vh] overflow-y-auto rounded-t-2xl border-t border-[#3B4C6E] bg-[#0F172A] p-4 shadow-2xl lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 max-h-[70vh] overflow-y-auto rounded-t-2xl border-t border-[#393C48] bg-[#121317] p-4 shadow-2xl lg:hidden">
           <div className="mb-2 flex justify-end">
             <TactileButton
               size="sm"
               variant="ghost"
               onClick={() => setMobileInspectorOpen(false)}
             >
-              Close Sheet
+              Close
             </TactileButton>
           </div>
           <InspectorPanel />
         </div>
       )}
 
-      {/* Floating Tactile Undo Notification */}
       <AnimatePresence>
         {lastUndoNotice && (
           <UndoNotice

@@ -33,7 +33,7 @@ export function CrossDeviceHandoffModal({
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [copied, setCopied] = useState(false);
 
-  const handoffUrl = `${baseOrigin.replace(/\/$/, "")}/app/workspaces/${workspaceId}`;
+  const handoffUrl = `${baseOrigin.replace(/\/$/, "")}/app/w/${workspaceId}`;
 
   useEffect(() => {
     if (!open) return;
@@ -61,16 +61,16 @@ export function CrossDeviceHandoffModal({
       aria-label="Cross-Device Handoff"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-2xl border border-[#3B4C6E] bg-[#0F172A] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#2A3752] px-5 py-4">
+      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-2xl border border-[#393C48] bg-[#121317] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#272932] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <QrCode className="h-5 w-5 text-blue-400" aria-hidden="true" />
+            <QrCode className="h-5 w-5 text-[#E85D3F]" aria-hidden="true" />
             <div>
-              <h2 className="font-mono-head text-base font-semibold text-white">
-                Cross-Device Recovery & Handoff
+              <h2 className="font-mono-head text-base font-semibold text-[#F4F3EF]">
+                Cross-Device Recovery &amp; Handoff
               </h2>
-              <p className="text-xs text-[#94A3B8]">
-                Open this workspace on a phone, tablet, or second browser profile signed into the same account.
+              <p className="text-xs text-[#9B9DA6]">
+                Open this workspace on a phone, tablet, or second browser signed into the same account.
               </p>
             </div>
           </div>
@@ -86,18 +86,18 @@ export function CrossDeviceHandoffModal({
 
         <div className="grid gap-5 overflow-y-auto p-5 md:grid-cols-[210px_1fr]">
           {/* QR Column */}
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-[#2A3752] bg-[#161F33] p-4">
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-[#272932] bg-[#18191F] p-4">
             {qrDataUrl ? (
               <img
                 src={qrDataUrl}
                 alt="QR code to open this SyncWave workspace on another device"
-                className="h-44 w-44 rounded-lg bg-white p-1"
+                className="h-44 w-44 rounded-lg bg-[#F4F3EF] p-1"
               />
             ) : (
-              <div className="h-44 w-44 rounded-lg bg-[#0F172A]" />
+              <div className="h-44 w-44 rounded-lg bg-[#0B0B0D]" />
             )}
-            <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8]">
-              <Smartphone className="h-3.5 w-3.5 text-blue-400" aria-hidden="true" />
+            <div className="flex items-center gap-1.5 text-[11px] text-[#9B9DA6]">
+              <Smartphone className="h-3.5 w-3.5 text-[#E85D3F]" aria-hidden="true" />
               Scan on Tablet / Phone
             </div>
           </div>
@@ -106,19 +106,19 @@ export function CrossDeviceHandoffModal({
           <div className="space-y-4 text-xs">
             <div>
               <label className="block">
-                <span className="mb-1 block font-medium text-[#CBD5E1]">
-                  Reachable host URL (change to LAN IP or Vercel URL for physical devices)
+                <span className="mb-1 block font-medium text-[#F4F3EF]">
+                  Reachable host URL (change to LAN IP or deployed URL for physical devices)
                 </span>
                 <input
                   type="url"
                   value={baseOrigin}
                   onChange={(e) => setBaseOrigin(e.target.value)}
-                  className="w-full rounded-lg border border-[#334155] bg-[#161F33] px-3 py-1.5 font-mono-head text-xs text-white focus:border-blue-400 focus:outline-none"
+                  className="w-full rounded-lg border border-[#272932] bg-[#18191F] px-3 py-1.5 font-code text-base sm:text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
                 />
               </label>
               {isLocalhost && (
-                <p className="mt-1 text-[11px] text-amber-300">
-                  Note: <code>localhost</code> only opens on this machine. For a physical tablet/phone on Wi-Fi, replace <code>localhost</code> with your PC&apos;s LAN IP (or use your deployed Vercel URL).
+                <p className="mt-1 text-[11px] text-[#F5C065]">
+                  Note: <code className="font-code">localhost</code> only opens on this machine. Replace it with your LAN IP or deployed URL for a second device.
                 </p>
               )}
               <div className="mt-2 flex items-center gap-2">
@@ -127,12 +127,12 @@ export function CrossDeviceHandoffModal({
                   readOnly
                   value={handoffUrl}
                   aria-label="Handoff URL"
-                  className="flex-1 rounded-lg border border-[#2A3752] bg-[#0B1120] px-2.5 py-1.5 font-mono-head text-[11px] text-[#94A3B8]"
+                  className="flex-1 rounded-lg border border-[#272932] bg-[#0B0B0D] px-2.5 py-1.5 font-code text-[11px] text-[#9B9DA6]"
                 />
                 <TactileButton size="sm" variant="secondary" onClick={() => void handleCopy()}>
                   {copied ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                      <Check className="h-3.5 w-3.5 text-[#30A46C]" aria-hidden="true" />
                       Copied
                     </>
                   ) : (
@@ -145,39 +145,39 @@ export function CrossDeviceHandoffModal({
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#2A3752] bg-[#161F33] p-3 space-y-1.5">
+            <div className="rounded-xl border border-[#272932] bg-[#18191F] p-3 space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="font-medium text-white">Cloud Authority Status</span>
+                <span className="font-medium text-[#F4F3EF]">Cloud Authority Status</span>
                 {isSupabaseConfigured && (
                   <button
                     type="button"
                     onClick={() => void refreshFromCloud()}
-                    className="inline-flex items-center gap-1 text-[11px] text-blue-300 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] text-[#E85D3F] hover:underline cursor-pointer"
                   >
                     <RefreshCw className="h-3 w-3" aria-hidden="true" />
                     Refresh
                   </button>
                 )}
               </div>
-              <p className="text-[#94A3B8] tabular-nums">
-                Account: <strong className="text-white">{user?.email ?? "Not signed in (local-only mode)"}</strong>
+              <p className="text-[#9B9DA6] tabular-nums">
+                Account: <strong className="text-[#F4F3EF]">{user?.email ?? "Not signed in (local-only mode)"}</strong>
               </p>
-              <p className="text-[#94A3B8] tabular-nums">
+              <p className="text-[#9B9DA6] tabular-nums">
                 Cloud Rev #{serverRevision} · Local Context seq {context.seq} ({contextSync?.contextDirty ? "unsynced local" : "cloud-ack"}) · Outbox: {outbox.length}
               </p>
             </div>
 
             <div className="space-y-2">
-              <h3 className="font-medium text-[#CBD5E1]">
+              <h3 className="font-medium text-[#D8D7D1]">
                 Known Devices ({remoteDevices.length || 1})
               </h3>
               <ul className="space-y-1.5 max-h-40 overflow-y-auto">
-                <li className="flex items-center justify-between rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-white">
-                    <Laptop className="h-3.5 w-3.5 text-blue-400" aria-hidden="true" />
+                <li className="flex items-center justify-between rounded-lg border border-[#E85D3F]/35 bg-[#E85D3F]/10 px-3 py-2">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[#F4F3EF]">
+                    <Laptop className="h-3.5 w-3.5 text-[#E85D3F]" aria-hidden="true" />
                     {deviceName} (This device)
                   </span>
-                  <span className="font-mono-head text-[11px] text-blue-300 tabular-nums">
+                  <span className="font-code text-[11px] text-[#F4F3EF] tabular-nums">
                     seq {context.seq}
                   </span>
                 </li>
@@ -186,15 +186,15 @@ export function CrossDeviceHandoffModal({
                   .map((d) => (
                     <li
                       key={d.deviceId}
-                      className="flex flex-col gap-0.5 rounded-lg border border-[#2A3752] bg-[#161F33] px-3 py-2"
+                      className="flex flex-col gap-0.5 rounded-lg border border-[#272932] bg-[#18191F] px-3 py-2"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-medium text-white">{d.deviceName}</span>
-                        <span className="text-[11px] text-[#64748B] tabular-nums">
+                        <span className="font-medium text-[#F4F3EF]">{d.deviceName}</span>
+                        <span className="text-[11px] text-[#676973] tabular-nums">
                           Last seen {new Date(d.lastSeenAt).toLocaleTimeString()}
                         </span>
                       </div>
-                      <span className="text-[11px] text-[#94A3B8] tabular-nums">
+                      <span className="text-[11px] text-[#9B9DA6] tabular-nums">
                         Last reported: {d.lastReportedPendingDocs ?? "unknown"} pending doc(s), context seq{" "}
                         {d.lastReportedContextSeq ?? "unknown"}
                       </span>
