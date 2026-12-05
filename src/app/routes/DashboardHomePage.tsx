@@ -166,6 +166,9 @@ export function DashboardHomePage() {
                 Settings
               </TactileButton>
             </Link>
+            <Link to="/" className="px-2 text-xs font-medium text-[#A4ABB5] hover:text-[#F2F3F5]">
+              Website ↗
+            </Link>
           </div>
         </div>
 
