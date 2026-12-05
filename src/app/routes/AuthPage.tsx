@@ -38,7 +38,9 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    () => searchParams.get("error_description") ?? searchParams.get("error")
+  );
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -157,7 +159,13 @@ export function AuthPage({ mode }: AuthPageProps) {
     setBusy(true);
     try {
       const res = await signInWithGoogle(redirectTarget);
-      if (res.error) setError(res.error);
+      if (res.error) {
+        setError(
+          /unsupported provider|not enabled/i.test(res.error)
+            ? "Google OAuth is not enabled yet on Supabase project ibrmtsmffpsvleqmyija (Authentication → Providers → Google → Save). Use Email & Password or Magic Link for now."
+            : res.error
+        );
+      }
     } finally {
       setBusy(false);
     }
