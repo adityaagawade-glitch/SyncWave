@@ -62,6 +62,18 @@ export function WidgetCard({
   });
 
   const aggregatedSales = (() => {
+    if (effectiveDataset === "payment_status") {
+      return BUNDLED_DATASETS.payment_status.map((row) => ({
+        name: row.status,
+        value: effectiveMetric === "deals" ? row.count : row.amount,
+      }));
+    }
+    if (effectiveDataset === "support_tickets") {
+      return BUNDLED_DATASETS.support_tickets.map((row) => ({
+        name: row.category,
+        value: effectiveMetric === "deals" ? row.resolvedCount : row.openCount,
+      }));
+    }
     const map = new Map<string, number>();
     for (const row of salesFiltered) {
       const key = effectiveGroupBy === "month" ? row.month : row.region;
@@ -76,15 +88,7 @@ export function WidgetCard({
     return Array.from(map.entries()).map(([name, value]) => ({ name, value }));
   })();
 
-  const totalValue = salesFiltered.reduce((sum, r) => {
-    const val =
-      effectiveMetric === "target"
-        ? r.target
-        : effectiveMetric === "deals"
-        ? r.deals
-        : r.revenue;
-    return sum + val;
-  }, 0);
+  const totalValue = aggregatedSales.reduce((sum, r) => sum + r.value, 0);
 
   return (
     <motion.article

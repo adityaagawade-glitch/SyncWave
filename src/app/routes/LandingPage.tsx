@@ -1,5 +1,5 @@
 import { ArrowRight, CheckCircle2, CloudOff, Laptop, Tablet } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChordTabs } from "@/components/ui/ChordTabs";
@@ -137,15 +137,13 @@ export function LandingPage() {
               ]}
             />
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={phase}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-                className="mt-4 space-y-3 rounded-xl border border-[#272932] bg-[#18191F] p-4"
-              >
+            <motion.div
+              key={phase}
+              initial={{ opacity: 0.2, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+              className="mt-4 space-y-3 rounded-xl border border-[#272932] bg-[#18191F] p-4"
+            >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F4F3EF]">
                     {phase === "laptop" ? (
@@ -175,9 +173,8 @@ export function LandingPage() {
                       </dd>
                     </div>
                   ))}
-                </dl>
-              </motion.div>
-            </AnimatePresence>
+              </dl>
+            </motion.div>
           </div>
         </section>
 

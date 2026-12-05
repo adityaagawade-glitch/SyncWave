@@ -167,7 +167,7 @@ export function StudioPage() {
               onChange={(e) =>
                 void setFilters({ ...context.navigation.filters, dateRange: e.target.value })
               }
-              className="hidden sm:block h-8 rounded-md border border-[#272932] bg-[#18191F] px-2.5 text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
+              className="hidden sm:inline-block h-8 shrink-0 whitespace-nowrap rounded-md border border-[#272932] bg-[#18191F] px-2.5 text-xs text-[#F4F3EF] focus:border-[#E85D3F] focus:outline-none"
             >
               <option value="Q4 Full">Q4 Full</option>
               <option value="Oct–Nov">Oct–Nov</option>
@@ -224,10 +224,11 @@ export function StudioPage() {
             </div>
 
             {!readOnly && (
-              <div className="relative">
+              <div className="relative z-40">
                 <TactileButton
                   size="sm"
                   variant="secondary"
+                  aria-expanded={addMenuOpen}
                   onClick={() => setAddMenuOpen((v) => !v)}
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -235,21 +236,28 @@ export function StudioPage() {
                   <ChevronDown className="h-3 w-3 opacity-70" aria-hidden="true" />
                 </TactileButton>
                 {addMenuOpen && (
-                  <div className="absolute right-0 top-9 z-40 w-36 rounded-lg border border-[#393C48] bg-[#121317] p-1 shadow-xl">
-                    {WIDGET_TYPES.map((wt) => (
-                      <button
-                        key={wt.type}
-                        type="button"
-                        onClick={() => {
-                          setAddMenuOpen(false);
-                          void addWidget(wt.type);
-                        }}
-                        className="block w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#F4F3EF] hover:bg-[#20222A] cursor-pointer"
-                      >
-                        {wt.label}
-                      </button>
-                    ))}
-                  </div>
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      aria-hidden="true"
+                      onClick={() => setAddMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 top-9 z-50 w-40 rounded-lg border border-[#393C48] bg-[#18191F] p-1 shadow-2xl">
+                      {WIDGET_TYPES.map((wt) => (
+                        <button
+                          key={wt.type}
+                          type="button"
+                          onClick={() => {
+                            setAddMenuOpen(false);
+                            void addWidget(wt.type);
+                          }}
+                          className="block w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#F4F3EF] hover:bg-[#272932] cursor-pointer"
+                        >
+                          {wt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
                 )}
               </div>
             )}
