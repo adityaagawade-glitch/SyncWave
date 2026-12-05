@@ -24,7 +24,7 @@ export function AnimatedMetric({
   prefix = "",
   suffix = "",
   data,
-  accentColor = "#3B82F6",
+  accentColor = "#F4F3EF",
   subtitle,
 }: AnimatedMetricProps) {
   const gradId = useId();

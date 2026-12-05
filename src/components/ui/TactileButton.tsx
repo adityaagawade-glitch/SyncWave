@@ -14,37 +14,37 @@ export interface TactileButtonProps extends ComponentPropsWithoutRef<"button"> {
 
 const VARIANT_TOKENS: Record<TactileButtonVariant, CSSProperties> = {
   primary: {
-    "--tactile-face": "#3B82F6",
-    "--tactile-face-highlight": "#60A5FA",
-    "--tactile-content": "#FFFFFF",
-    "--tactile-base": "#1D4ED8",
-    "--tactile-base-shadow": "#1E3A8A",
+    "--tactile-face": "#F4F3EF",
+    "--tactile-face-highlight": "#FFFFFF",
+    "--tactile-content": "#0B0B0D",
+    "--tactile-base": "#B5B3AB",
+    "--tactile-base-shadow": "#7D7B74",
   } as CSSProperties,
   secondary: {
-    "--tactile-face": "#1E293B",
-    "--tactile-face-highlight": "#334155",
-    "--tactile-content": "#F8FAFC",
-    "--tactile-base": "#0F172A",
-    "--tactile-base-shadow": "#020617",
+    "--tactile-face": "#1E2028",
+    "--tactile-face-highlight": "#2E313D",
+    "--tactile-content": "#F4F3EF",
+    "--tactile-base": "#111216",
+    "--tactile-base-shadow": "#050507",
   } as CSSProperties,
   danger: {
-    "--tactile-face": "#991B1B",
-    "--tactile-face-highlight": "#EF4444",
-    "--tactile-content": "#FEE2E2",
-    "--tactile-base": "#450A0A",
-    "--tactile-base-shadow": "#1F0404",
+    "--tactile-face": "#8E282C",
+    "--tactile-face-highlight": "#D94C51",
+    "--tactile-content": "#FEECEC",
+    "--tactile-base": "#491214",
+    "--tactile-base-shadow": "#240809",
   } as CSSProperties,
   synced: {
-    "--tactile-face": "#15803D",
-    "--tactile-face-highlight": "#4ADE80",
-    "--tactile-content": "#F0FDF4",
-    "--tactile-base": "#14532D",
-    "--tactile-base-shadow": "#052E16",
+    "--tactile-face": "#1D6E49",
+    "--tactile-face-highlight": "#30A46C",
+    "--tactile-content": "#EEFBF4",
+    "--tactile-base": "#11412B",
+    "--tactile-base-shadow": "#072015",
   } as CSSProperties,
   ghost: {
     "--tactile-face": "transparent",
     "--tactile-face-highlight": "transparent",
-    "--tactile-content": "#94A3B8",
+    "--tactile-content": "#9B9DA6",
     "--tactile-base": "transparent",
     "--tactile-base-shadow": "transparent",
   } as CSSProperties,
@@ -84,7 +84,7 @@ export function TactileButton({
         type={type}
         style={style}
         className={twMerge(
-          "inline-flex items-center justify-center font-medium text-[#94A3B8] hover:bg-[#1E293B]/80 hover:text-white transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 disabled:opacity-45 disabled:pointer-events-none",
+          "inline-flex items-center justify-center font-medium text-[#9B9DA6] hover:bg-[#1E2028] hover:text-[#F4F3EF] transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85D3F] disabled:opacity-45 disabled:pointer-events-none",
           FACE_SIZE[size],
           className
         )}
@@ -100,7 +100,7 @@ export function TactileButton({
       type={type}
       style={{ ...VARIANT_TOKENS[variant], ...style }}
       className={twMerge(
-        "group/tactile relative inline-grid w-max shrink-0 cursor-pointer select-none border-0 bg-transparent p-0 pb-[var(--tactile-depth)] leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1120] disabled:pointer-events-none disabled:opacity-45",
+        "group/tactile relative inline-grid w-max shrink-0 cursor-pointer select-none border-0 bg-transparent p-0 pb-[var(--tactile-depth)] leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85D3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0D] disabled:pointer-events-none disabled:opacity-45",
         DEPTH_CLASS[depth],
         BASE_RADIUS[size],
         className

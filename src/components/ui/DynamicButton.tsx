@@ -27,15 +27,15 @@ const resizeSpring = { bounce: 0, duration: 0.34, type: "spring" } as const;
 
 const TONE_CLASSES: Record<DynamicButtonTone, string> = {
   default:
-    "border-[#334155] bg-[#161F33] text-[#E2E8F0] hover:bg-[#1E293B]",
+    "border-[#272932] bg-[#18191F] text-[#F4F3EF] hover:bg-[#20222A]",
   primary:
-    "border-blue-400/40 bg-[#3B82F6] text-white hover:bg-[#2563EB]",
+    "border-[#E85D3F]/45 bg-[#E85D3F]/15 text-[#F79D8A] hover:bg-[#E85D3F]/25",
   success:
-    "border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25",
+    "border-[#30A46C]/40 bg-[#30A46C]/15 text-[#6CD4A0] hover:bg-[#30A46C]/25",
   warning:
-    "border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25",
+    "border-[#E59A2B]/40 bg-[#E59A2B]/15 text-[#F5C065] hover:bg-[#E59A2B]/25",
   danger:
-    "border-red-500/45 bg-red-500/15 text-red-200 hover:bg-red-500/25",
+    "border-[#E5484D]/45 bg-[#E5484D]/15 text-[#F58A8E] hover:bg-[#E5484D]/25",
 };
 
 const SIZE_CLASSES: Record<DynamicButtonSize, { button: string; content: string }> = {

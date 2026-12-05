@@ -1,26 +1,34 @@
 @import "tailwindcss";
 
 :root {
-  --sw-bg: #0b1120;
-  --sw-surface: #0f172a;
-  --sw-card: #161f33;
-  --sw-card-elevated: #1c2740;
-  --sw-muted: #1e293b;
-  --sw-border: #2a3752;
-  --sw-border-strong: #3b4c6e;
-  --sw-fg: #f8fafc;
-  --sw-fg-muted: #94a3b8;
-  --sw-fg-subtle: #64748b;
-  --sw-accent: #3b82f6;
-  --sw-accent-hover: #2563eb;
-  --sw-accent-soft: rgba(59, 130, 246, 0.14);
-  --sw-synced: #22c55e;
-  --sw-synced-soft: rgba(34, 197, 94, 0.14);
-  --sw-pending: #f59e0b;
-  --sw-pending-soft: rgba(245, 158, 11, 0.14);
-  --sw-danger: #ef4444;
-  --sw-danger-soft: rgba(239, 68, 68, 0.14);
-  --font-heading: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* SyncWave Swiss Graphite Studio Palette (zero neon blue-slate bias) */
+  --sw-bg: #0b0b0d;
+  --sw-surface: #121317;
+  --sw-card: #18191f;
+  --sw-card-elevated: #20222a;
+  --sw-muted: #22242c;
+  --sw-border: #272932;
+  --sw-border-strong: #393c48;
+  --sw-fg: #f4f3ef;
+  --sw-fg-muted: #9b9da6;
+  --sw-fg-subtle: #676973;
+
+  /* Crisp Ivory Primary + Signal Vermilion Focus/Highlight */
+  --sw-accent: #f4f3ef;
+  --sw-accent-ink: #0b0b0d;
+  --sw-signal: #e85d3f;
+  --sw-signal-soft: rgba(232, 93, 63, 0.14);
+
+  /* Functional Telemetry Semantics */
+  --sw-synced: #30a46c;
+  --sw-synced-soft: rgba(48, 164, 108, 0.14);
+  --sw-pending: #e59a2b;
+  --sw-pending-soft: rgba(229, 154, 43, 0.14);
+  --sw-danger: #e5484d;
+  --sw-danger-soft: rgba(229, 72, 77, 0.14);
+
+  --font-heading: "Space Grotesk", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-body: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -29,11 +37,37 @@ body {
   font-family: var(--font-body);
   background-color: var(--sw-bg);
   color: var(--sw-fg);
+  caret-color: var(--sw-signal);
   overflow-x: clip;
+  scrollbar-color: var(--sw-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+::selection {
+  background-color: rgba(232, 93, 63, 0.28);
+  color: var(--sw-fg);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--sw-border-strong);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .font-mono-head {
   font-family: var(--font-heading);
+}
+
+.font-code {
+  font-family: var(--font-mono);
 }
 
 .tabular-nums {

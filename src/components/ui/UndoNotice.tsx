@@ -38,24 +38,24 @@ export function UndoNotice({
       role="status"
       aria-live="polite"
       className={twMerge(
-        "fixed bottom-5 left-1/2 z-50 flex min-h-10 -translate-x-1/2 items-center justify-between gap-3 rounded-xl border border-[#3B4C6E] bg-[#0F172A]/95 p-1.5 pl-3.5 shadow-2xl backdrop-blur-md",
+        "fixed bottom-5 left-1/2 z-50 flex min-h-10 -translate-x-1/2 items-center justify-between gap-3 rounded-xl border border-[#393C48] bg-[#121317]/95 p-1.5 pl-3.5 shadow-2xl backdrop-blur-md",
         className
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
         <CheckCircleIcon
           aria-hidden="true"
-          className="shrink-0 text-emerald-400"
+          className="shrink-0 text-[#30A46C]"
           size={16}
           weight="fill"
         />
-        <p className="truncate text-xs font-medium text-[#F8FAFC]">{message}</p>
+        <p className="truncate text-xs font-medium text-[#F4F3EF]">{message}</p>
       </div>
 
       <button
         type="button"
         onClick={onUndo}
-        className="relative flex h-7 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-blue-400/50 bg-[#1D4ED8]/20 px-3 text-xs font-medium text-blue-200 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#1D4ED8]/35 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+        className="relative flex h-7 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-[#393C48] bg-[#20222A] px-3 text-xs font-medium text-[#F4F3EF] transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#2A2C36] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85D3F]"
       >
         <span className="relative z-10 flex items-center gap-1.5 whitespace-nowrap">
           <ArrowCounterClockwiseIcon aria-hidden="true" size={13} weight="bold" />
@@ -63,7 +63,7 @@ export function UndoNotice({
         </span>
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[#3B82F6]"
+          className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[#E85D3F]"
           style={{
             transform: isCounting ? "scaleX(0)" : "scaleX(1)",
             transitionDuration: shouldReduceMotion ? "0ms" : `${duration}ms`,
