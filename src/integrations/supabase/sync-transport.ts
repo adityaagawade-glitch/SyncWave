@@ -221,6 +221,109 @@ export async function fetchCloudActivity(workspaceId: string) {
   return data ?? [];
 }
 
+export async function probeCloudReachability(): Promise<{
+  reachable: boolean;
+  latencyMs: number | null;
+  error?: string;
+}> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { reachable: false, latencyMs: null, error: "Supabase not configured." };
+  }
+  const t0 = performance.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3500);
+  try {
+    const { error } = await supabase
+      .from("workspaces")
+      .select("id", { head: true, count: "exact" })
+      .abortSignal(controller.signal);
+    const latencyMs = Math.round(performance.now() - t0);
+    if (error && /fetch|network|abort/i.test(error.message)) {
+      return { reachable: false, latencyMs, error: error.message };
+    }
+    return { reachable: true, latencyMs };
+  } catch (err) {
+    return {
+      reachable: false,
+      latencyMs: null,
+      error: err instanceof Error ? err.message : "Network unreachable",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function listCloudWorkspaces(): Promise<
+  { id: string; title: string; current_revision: number; updated_at: string; updated_by_device: string | null }[]
+> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data } = await supabase
+    .from("workspaces")
+    .select("id, title, current_revision, updated_at, updated_by_device")
+    .order("updated_at", { ascending: false })
+    .limit(20);
+  return data ?? [];
+}
+
+export async function createCloudInvite(
+  workspaceId: string,
+  role: "editor" | "viewer"
+): Promise<{ ok: true; code: string; role: string } | { ok: false; error: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Supabase not configured." };
+  }
+  const { data, error } = await supabase.rpc("create_workspace_invite", {
+    p_workspace_id: workspaceId,
+    p_role: role,
+  });
+  if (error) return { ok: false, error: error.message };
+  if (data?.status !== "ok") return { ok: false, error: data?.message ?? data?.code ?? "Failed to create invite" };
+  return { ok: true, code: String(data.code), role: String(data.role) };
+}
+
+export async function redeemCloudInvite(
+  code: string
+): Promise<{ ok: true; workspaceId: string; role: string } | { ok: false; error: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Supabase not configured." };
+  }
+  const { data, error } = await supabase.rpc("redeem_workspace_invite", {
+    p_code: code,
+  });
+  if (error) return { ok: false, error: error.message };
+  if (data?.status !== "ok") return { ok: false, error: data?.message ?? data?.code ?? "Invalid invite code" };
+  return { ok: true, workspaceId: String(data.workspaceId), role: String(data.role) };
+}
+
+export async function fetchPublishedWorkspace(workspaceId: string): Promise<
+  | { ok: true; title: string; revision: number; document: WorkspaceDocument; updatedAt: string }
+  | { ok: false; error: string }
+> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: "Cloud publication lookup requires Supabase configuration." };
+  }
+  const { data, error } = await supabase.rpc("get_published_workspace", {
+    p_workspace_id: workspaceId,
+  });
+  if (error) return { ok: false, error: error.message };
+  if (data?.status !== "ok") {
+    return {
+      ok: false,
+      error:
+        data?.status === "not_published"
+          ? "Workspace has not been published yet."
+          : "Published snapshot not found.",
+    };
+  }
+  return {
+    ok: true,
+    title: String(data.title),
+    revision: Number(data.revision),
+    document: data.document as WorkspaceDocument,
+    updatedAt: String(data.updatedAt),
+  };
+}
+
 export async function setWorkspaceMemberRole(
   workspaceId: string,
   targetUserId: string,

@@ -151,29 +151,50 @@ export function validateAndAdaptContext(
   }
 
   if (restoredDraftCount > 0) {
+    const draftNames = Object.keys(validDrafts)
+      .map((id) => widgetMap.get(id)?.title ?? id.slice(0, 6))
+      .slice(0, 3);
     applied.push({
       code: "DRAFTS_RESTORED",
       category: "unsaved_work",
       field: "drafts",
       label: "Unsaved inspector drafts",
-      message: `Restored uncommitted draft edits for ${restoredDraftCount} widget(s).`,
+      message: `Restored uncommitted draft edits on ${draftNames.join(", ")}${restoredDraftCount > 3 ? ` (+${restoredDraftCount - 3} more)` : ""}.`,
       status: "restored",
     });
   }
 
   // 4. Navigation & filters
-  const hasFilters =
-    Boolean(context.navigation.filters.region) ||
-    Boolean(context.navigation.filters.status) ||
-    Boolean(context.navigation.search);
+  const filterParts: string[] = [];
+  if (context.navigation.filters.region && context.navigation.filters.region !== "All") {
+    filterParts.push(`Region: ${context.navigation.filters.region}`);
+  }
+  if (context.navigation.filters.dateRange && context.navigation.filters.dateRange !== "Q4 Full") {
+    filterParts.push(`Date: ${context.navigation.filters.dateRange}`);
+  }
+  if (context.navigation.filters.segment && context.navigation.filters.segment !== "All") {
+    filterParts.push(`Segment: ${context.navigation.filters.segment}`);
+  }
+  if (context.navigation.filters.dataset && context.navigation.filters.dataset !== "all") {
+    filterParts.push(`Dataset: ${context.navigation.filters.dataset}`);
+  }
+  if (context.navigation.filters.status) {
+    filterParts.push(`Status: ${context.navigation.filters.status}`);
+  }
 
-  if (hasFilters) {
+  if (filterParts.length > 0 || context.navigation.search) {
+    const desc = [
+      filterParts.length > 0 ? filterParts.join(", ") : "",
+      context.navigation.search ? `search "${context.navigation.search}"` : "",
+    ]
+      .filter(Boolean)
+      .join("; ");
     applied.push({
       code: "NAVIGATION_RESTORED",
       category: "navigation",
       field: "navigation",
       label: "Filters & search",
-      message: `Restored active filters${context.navigation.search ? ` and search "${context.navigation.search}"` : ""}.`,
+      message: `Restored ${desc || "active navigation filters"}.`,
       status: "restored",
     });
   }
@@ -274,6 +295,17 @@ export function validateAndAdaptContext(
       label: "Viewer role",
       message: "You currently have viewer access; drafts remain readable locally, commits are disabled.",
       status: "warning",
+    });
+  }
+
+  if (context.undoSummary) {
+    applied.push({
+      code: "UNDO_SUMMARY_RESTORED",
+      category: "partial_action",
+      field: "undoSummary",
+      label: "Last undo checkpoint",
+      message: `Preserved undo state: ${context.undoSummary}.`,
+      status: "restored",
     });
   }
 

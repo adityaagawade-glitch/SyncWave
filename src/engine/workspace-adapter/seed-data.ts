@@ -135,7 +135,7 @@ export function createSeededDocument(workspaceId = DEMO_WORKSPACE_ID): Workspace
         type: "note",
         title: "Q4 Ops Summary",
         noteText:
-          "Fictional bundled dataset for SyncWave Studio. Edit inspector fields, apply filters, test formulas, or advance the Publish wizard to verify workflow continuity.",
+          "Q4 executive operations summary: regional targets locked across NA, EMEA, APAC, and LATAM. Edit inspector fields, apply filters, run formulas, or publish an immutable snapshot.",
         x: 0,
         y: 5,
         w: 4,

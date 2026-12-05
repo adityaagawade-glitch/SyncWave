@@ -35,6 +35,11 @@ describe("resume-engine and context-validator", () => {
       step: 3,
       answers: { accessLevel: "workspace", includeFormulaAudit: true },
     };
+    ctx.navigation = {
+      filters: { region: "Europe", dateRange: "Dec Only", segment: "Enterprise" },
+      search: "Revenue",
+    };
+    ctx.undoSummary = "Undo: Added New KPI Metric";
     ctx.permissionSnapshot = "editor";
     ctx.viewport.viewportClass = "desktop";
 
@@ -78,6 +83,9 @@ describe("resume-engine and context-validator", () => {
     expect(result.plan.dropped.some((d) => d.code === "FORMULA_INVALID")).toBe(true);
     expect(result.plan.adapted.some((a) => a.code === "VIEWPORT_ADAPTED_SHEET")).toBe(true);
     expect(result.plan.warnings.some((w) => w.code === "ROLE_CHANGED")).toBe(true);
+    expect(result.plan.applied.find((a) => a.code === "NAVIGATION_RESTORED")?.message).toContain("Region: Europe");
+    expect(result.plan.applied.find((a) => a.code === "DRAFTS_RESTORED")?.message).toContain("Revenue by region");
+    expect(result.plan.applied.some((a) => a.code === "UNDO_SUMMARY_RESTORED")).toBe(true);
     expect(result.plan.pendingElsewhere[0].message).toContain("last reported 2 pending");
     expect(result.resolvedContext?.drafts[WIDGET_REVENUE_REGION_ID]?.title).toBe(
       "Draft Region Title"

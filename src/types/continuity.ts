@@ -74,6 +74,7 @@ export const WorkspaceDocumentSchema = z.object({
     status: z.enum(["draft", "published"]),
     publishedAt: z.string().optional(),
     mode: z.enum(["demo", "production"]).optional(),
+    accessLevel: z.enum(["private", "workspace", "link"]).optional(),
   }),
 });
 export type WorkspaceDocument = z.infer<typeof WorkspaceDocumentSchema>;
@@ -107,6 +108,8 @@ export const WorkspaceContextSchema = z.object({
       region: z.string().optional(),
       status: z.string().optional(),
       dateRange: z.string().optional(),
+      segment: z.string().optional(),
+      dataset: z.string().optional(),
     }),
     search: z.string().max(120).optional(),
   }),
@@ -139,6 +142,7 @@ export const WorkspaceContextSchema = z.object({
       }),
     })
     .optional(),
+  undoSummary: z.string().max(200).optional(),
   permissionSnapshot: WorkspaceRoleSchema.optional(),
   updatedAtIso: z.string().optional(),
 });

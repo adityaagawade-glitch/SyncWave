@@ -27,9 +27,13 @@ import { detectViewportClass } from "@/engine/workspace-adapter/studio-adapter";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import {
   commitOperationToCloud,
+  createCloudInvite,
   ensureCloudSeededWorkspace,
   fetchAuthoritativeWorkspace,
+  listCloudWorkspaces,
+  probeCloudReachability,
   pushContextToCloud,
+  redeemCloudInvite,
   resolveOrCreatePrimaryCloudWorkspace,
   sendDeviceHeartbeat,
   setWorkspaceMemberRole,
@@ -88,6 +92,14 @@ export interface UndoHistoryEntry {
   afterDoc: WorkspaceDocument;
 }
 
+export interface WorkspaceListItem {
+  id: string;
+  title: string;
+  localRevision: number;
+  serverRevision: number;
+  updatedAt: number;
+}
+
 export interface SyncWaveState {
   deviceId: string;
   deviceName: string;
@@ -108,7 +120,10 @@ export interface SyncWaveState {
   realtimeStatus: "disconnected" | "subscribed" | "polling_fallback";
   lastWriteLatencyMs: number | null;
   lastSyncError: string | null;
+  lastReachabilityOk: boolean | null;
+  nextRetryAt: number | null;
   storagePersisted: boolean | null;
+  availableWorkspaces: WorkspaceListItem[];
 
   outbox: OutboxOperation[];
   contextSync: ContextSyncMeta | null;
@@ -133,14 +148,19 @@ export interface SyncWaveState {
   switchMemberRole: (newRole: WorkspaceRole) => Promise<{ error?: string }>;
   initAuth: () => () => void;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
+  signInWithOtp: (email: string) => Promise<{ error?: string }>;
   signUp: (email: string, password: string) => Promise<{ error?: string }>;
   signOut: (wipeLocal?: boolean) => Promise<void>;
+  createInvite: (role: "editor" | "viewer") => Promise<{ code?: string; error?: string }>;
+  joinWorkspaceByCode: (code: string) => Promise<{ workspaceId?: string; error?: string }>;
   setDeviceName: (name: string) => void;
   setSimulatedOffline: (offline: boolean) => void;
   setShowResumeCard: (show: boolean) => void;
   setShowReconstructionReport: (show: boolean) => void;
   setShowContextInspector: (show: boolean) => void;
 
+  loadWorkspacesList: () => Promise<void>;
+  createWorkspace: (title: string) => Promise<string>;
   loadWorkspace: (workspaceId?: string) => Promise<void>;
   applyResumePlan: () => Promise<void>;
   refreshFromCloud: () => Promise<void>;
@@ -153,6 +173,9 @@ export interface SyncWaveState {
   setFilters: (filters: WorkspaceContext["navigation"]["filters"]) => Promise<void>;
   setSearch: (search: string) => Promise<void>;
   setViewportZoom: (zoom: number) => Promise<void>;
+  setViewportPan: (centerX: number, centerY: number) => Promise<void>;
+  resetViewport: () => Promise<void>;
+  reorderWidget: (widgetId: string, direction: "up" | "down") => Promise<void>;
   togglePanel: (panel: string) => Promise<void>;
   updateDraft: (
     widgetId: string,
@@ -216,7 +239,10 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
   realtimeStatus: "disconnected",
   lastWriteLatencyMs: null,
   lastSyncError: null,
+  lastReachabilityOk: null,
+  nextRetryAt: null,
   storagePersisted: null,
+  availableWorkspaces: [],
 
   outbox: [],
   contextSync: null,
@@ -259,8 +285,16 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
     });
     const outbox = await db.outbox.where("workspaceId").equals(workspaceId).sortBy("logicalOrder");
     const snapshots = await db.snapshots.where("workspaceId").equals(workspaceId).reverse().sortBy("createdAt");
+    const nextCtx: WorkspaceContext = {
+      ...get().context,
+      undoSummary: summary,
+      seq: get().context.seq + 1,
+    };
+    const { meta } = await commitContextLocally(db, nextCtx);
     set({
       document: entry.beforeDoc,
+      context: { ...nextCtx, seq: meta.contextSeq },
+      contextSync: meta,
       localRevision: localRevision + 1,
       outbox,
       snapshots,
@@ -269,6 +303,7 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       redoStack: [...get().redoStack, entry].slice(-15),
       syncState: get().simulatedOffline ? "offline" : "pending",
     });
+    notifyOtherTabs(workspaceId);
     void get().drainSyncQueues();
   },
 
@@ -296,8 +331,16 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
     });
     const outbox = await db.outbox.where("workspaceId").equals(workspaceId).sortBy("logicalOrder");
     const snapshots = await db.snapshots.where("workspaceId").equals(workspaceId).reverse().sortBy("createdAt");
+    const nextCtx: WorkspaceContext = {
+      ...get().context,
+      undoSummary: summary,
+      seq: get().context.seq + 1,
+    };
+    const { meta } = await commitContextLocally(db, nextCtx);
     set({
       document: entry.afterDoc,
+      context: { ...nextCtx, seq: meta.contextSeq },
+      contextSync: meta,
       localRevision: localRevision + 1,
       outbox,
       snapshots,
@@ -306,6 +349,7 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       redoStack: redoStack.slice(0, -1),
       syncState: get().simulatedOffline ? "offline" : "pending",
     });
+    notifyOtherTabs(workspaceId);
     void get().drainSyncQueues();
   },
 
@@ -377,9 +421,62 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
     const onVisibility = () => {
       if (document.visibilityState === "hidden") {
         void commitContextLocally(db, get().context);
+      } else if (isSupabaseConfigured && get().user && !get().simulatedOffline) {
+        void (async () => {
+          const probe = await probeCloudReachability();
+          if (probe.reachable) {
+            if (get().lastReachabilityOk === false || get().syncState === "offline") {
+              set({ lastReachabilityOk: true, lastSyncError: null });
+              void get().drainSyncQueues();
+              void get().refreshFromCloud();
+            }
+          } else {
+            set({
+              lastReachabilityOk: false,
+              syncState: "offline",
+              lastSyncError: probe.error ?? "Network connection lost — buffering locally",
+            });
+          }
+        })();
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
+
+    // Continuous background network reachability sensor (every 12s)
+    const reachabilityInterval = window.setInterval(() => {
+      if (!isSupabaseConfigured || !get().user || get().simulatedOffline || document.visibilityState === "hidden") {
+        return;
+      }
+      void (async () => {
+        const probe = await probeCloudReachability();
+        if (!probe.reachable) {
+          if (get().lastReachabilityOk !== false || get().syncState !== "offline") {
+            set({
+              lastReachabilityOk: false,
+              syncState: "offline",
+              lastSyncError: probe.error ?? "Network connection lost — queued locally",
+            });
+          }
+        } else if (get().lastReachabilityOk === false || get().syncState === "offline") {
+          set({ lastReachabilityOk: true, lastSyncError: null });
+          void get().drainSyncQueues();
+          void get().refreshFromCloud();
+        } else {
+          set({ lastReachabilityOk: true });
+        }
+      })();
+    }, 12_000);
+
+    let tabChannel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      tabChannel = new BroadcastChannel("syncwave-tabs");
+      tabChannel.onmessage = (evt) => {
+        const msg = evt.data as { workspaceId?: string } | undefined;
+        if (msg?.workspaceId && msg.workspaceId === get().workspaceId) {
+          void get().loadWorkspace(msg.workspaceId);
+        }
+      };
+    }
 
     let sub: { unsubscribe: () => void } | null = null;
     if (isSupabaseConfigured && supabase) {
@@ -404,6 +501,8 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.clearInterval(reachabilityInterval);
+      tabChannel?.close();
       sub?.unsubscribe();
     };
   },
@@ -412,8 +511,37 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
     if (!supabase) return { error: "Supabase is not configured in .env." };
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { error: error.message };
-    set({ authExpiredOffline: false });
+    set({ authExpiredOffline: false, lastReachabilityOk: true });
     return {};
+  },
+
+  signInWithOtp: async (email) => {
+    if (!supabase) return { error: "Supabase is not configured in .env." };
+    const redirectTo =
+      typeof window !== "undefined" ? `${window.location.origin}/app` : undefined;
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: redirectTo },
+    });
+    if (error) return { error: error.message };
+    return {};
+  },
+
+  createInvite: async (inviteRole) => {
+    const { workspaceId, user } = get();
+    if (!user) return { error: "Sign in to invite collaborators." };
+    const res = await createCloudInvite(workspaceId, inviteRole);
+    if (!res.ok) return { error: res.error };
+    return { code: res.code };
+  },
+
+  joinWorkspaceByCode: async (code) => {
+    const { user } = get();
+    if (!user) return { error: "Sign in before redeeming an invite code." };
+    const res = await redeemCloudInvite(code);
+    if (!res.ok) return { error: res.error };
+    await get().loadWorkspacesList();
+    return { workspaceId: res.workspaceId };
   },
 
   signUp: async (email, password) => {
@@ -466,6 +594,56 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
   setShowResumeCard: (show) => set({ showResumeCard: show }),
   setShowReconstructionReport: (show) => set({ showReconstructionReport: show }),
   setShowContextInspector: (show) => set({ showContextInspector: show }),
+
+  loadWorkspacesList: async () => {
+    const localRows = await db.workspaces.toArray();
+    const map = new Map<string, WorkspaceListItem>();
+    for (const r of localRows) {
+      map.set(r.workspaceId, {
+        id: r.workspaceId,
+        title: r.document.title,
+        localRevision: r.localRevision,
+        serverRevision: r.serverRevision,
+        updatedAt: r.updatedAt,
+      });
+    }
+    if (isSupabaseConfigured && get().user && !get().simulatedOffline && get().browserOnline) {
+      const cloudRows = await listCloudWorkspaces();
+      for (const c of cloudRows) {
+        const existing = map.get(c.id);
+        map.set(c.id, {
+          id: c.id,
+          title: c.title,
+          localRevision: existing?.localRevision ?? c.current_revision,
+          serverRevision: c.current_revision,
+          updatedAt: Math.max(existing?.updatedAt ?? 0, Date.parse(c.updated_at) || 0),
+        });
+      }
+    }
+    const sorted = Array.from(map.values()).sort((a, b) => b.updatedAt - a.updatedAt);
+    set({ availableWorkspaces: sorted });
+  },
+
+  createWorkspace: async (rawTitle) => {
+    const cleanTitle = rawTitle.trim() || "Untitled Analytics Studio";
+    const id = crypto.randomUUID();
+    const { deviceId, deviceName, user, simulatedOffline, browserOnline } = get();
+    const doc = { ...createSeededDocument(id), workspaceId: id, title: cleanTitle };
+    await saveDocumentCommitTransaction(db, {
+      workspaceId: id,
+      document: doc,
+      localRevision: 1,
+      serverRevision: isSupabaseConfigured ? 0 : 1,
+      checkpointReason: `Created ${cleanTitle}`,
+      deviceId,
+      cloudAcknowledged: !isSupabaseConfigured,
+    });
+    if (isSupabaseConfigured && user && !simulatedOffline && browserOnline) {
+      await ensureCloudSeededWorkspace(id, doc, deviceId, deviceName);
+    }
+    await get().loadWorkspacesList();
+    return id;
+  },
 
   loadWorkspace: async (requestedWorkspaceId = DEMO_WORKSPACE_ID) => {
     const { deviceId, deviceName, user, simulatedOffline, browserOnline } = get();
@@ -765,6 +943,22 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
     }
 
     await withSyncLeaderLock(workspaceId, async () => {
+      // 0. Real network reachability probe before attempting mutation sync
+      const probe = await probeCloudReachability();
+      if (!probe.reachable) {
+        const retryAt = Date.now() + 8000;
+        set({
+          lastReachabilityOk: false,
+          nextRetryAt: retryAt,
+          syncState: "offline",
+          lastSyncError: probe.error ?? "Cloud endpoint unreachable",
+        });
+        if (syncRetryTimer) clearTimeout(syncRetryTimer);
+        syncRetryTimer = setTimeout(() => void get().drainSyncQueues(), 8000);
+        return;
+      }
+      set({ lastReachabilityOk: true, nextRetryAt: null });
+
       // 1. Drain Document Outbox FIFO (one in-flight operation at a time)
       const pendingOps = await db.outbox
         .where("workspaceId")
@@ -1001,6 +1195,73 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
     set({ context: { ...nextCtx, seq: meta.contextSeq }, contextSync: meta, lastWriteLatencyMs: latencyMs });
     if (contextSyncTimer) clearTimeout(contextSyncTimer);
     contextSyncTimer = setTimeout(() => void get().drainSyncQueues(), 400);
+  },
+
+  setViewportPan: async (centerX, centerY) => {
+    const nextCtx: WorkspaceContext = {
+      ...get().context,
+      viewport: { ...get().context.viewport, centerX, centerY },
+      seq: get().context.seq + 1,
+    };
+    const { latencyMs, meta } = await commitContextLocally(db, nextCtx);
+    set({ context: { ...nextCtx, seq: meta.contextSeq }, contextSync: meta, lastWriteLatencyMs: latencyMs });
+    if (contextSyncTimer) clearTimeout(contextSyncTimer);
+    contextSyncTimer = setTimeout(() => void get().drainSyncQueues(), 450);
+  },
+
+  resetViewport: async () => {
+    const nextCtx: WorkspaceContext = {
+      ...get().context,
+      viewport: { ...get().context.viewport, zoom: 1, centerX: 0, centerY: 0 },
+      seq: get().context.seq + 1,
+    };
+    const { latencyMs, meta } = await commitContextLocally(db, nextCtx);
+    set({ context: { ...nextCtx, seq: meta.contextSeq }, contextSync: meta, lastWriteLatencyMs: latencyMs });
+    void get().drainSyncQueues();
+  },
+
+  reorderWidget: async (widgetId, direction) => {
+    const { document, workspaceId, localRevision, serverRevision, deviceId, role } = get();
+    if (role === "viewer") return;
+    const idx = document.widgets.findIndex((w) => w.id === widgetId);
+    if (idx < 0) return;
+    const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= document.widgets.length) return;
+    const nextWidgets = [...document.widgets];
+    const [item] = nextWidgets.splice(idx, 1);
+    nextWidgets.splice(targetIdx, 0, item);
+    const nextDoc: WorkspaceDocument = { ...document, widgets: nextWidgets };
+    const expectedRev = serverRevision > 0 ? serverRevision : localRevision;
+    const op = await enqueueOrCoalesceOutbox(db, {
+      workspaceId,
+      expectedRevision: expectedRev,
+      baseState: document,
+      desiredState: nextDoc,
+      changeSummary: `Reordered "${item.title}" ${direction}`,
+      deviceId,
+    });
+    const { latencyMs } = await saveDocumentCommitTransaction(db, {
+      workspaceId,
+      document: nextDoc,
+      localRevision: localRevision + 1,
+      serverRevision,
+      checkpointReason: op.changeSummary,
+      deviceId,
+    });
+    const outbox = await db.outbox.where("workspaceId").equals(workspaceId).sortBy("logicalOrder");
+    const snapshots = await db.snapshots.where("workspaceId").equals(workspaceId).reverse().sortBy("createdAt");
+    set({
+      document: nextDoc,
+      localRevision: localRevision + 1,
+      outbox,
+      snapshots,
+      lastWriteLatencyMs: latencyMs,
+      undoStack: [...get().undoStack, { summary: op.changeSummary, beforeDoc: document, afterDoc: nextDoc }].slice(-15),
+      redoStack: [],
+      syncState: get().simulatedOffline ? "offline" : "pending",
+    });
+    notifyOtherTabs(workspaceId);
+    void get().drainSyncQueues();
   },
 
   togglePanel: async (panel) => {
@@ -1368,14 +1629,16 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
   },
 
   publishWorkspaceDemo: async () => {
-    const { document, workspaceId, localRevision, serverRevision, deviceId, role } = get();
+    const { document, context, workspaceId, localRevision, serverRevision, deviceId, role } = get();
     if (role === "viewer") return;
+    const accessLevel = context.publishWizard?.answers.accessLevel ?? "workspace";
     const nextDoc: WorkspaceDocument = {
       ...document,
       publishState: {
         status: "published",
         publishedAt: new Date().toISOString(),
-        mode: "demo",
+        mode: "production",
+        accessLevel,
       },
     };
     const expectedRev = serverRevision > 0 ? serverRevision : localRevision;
@@ -1384,7 +1647,7 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
       expectedRevision: expectedRev,
       baseState: document,
       desiredState: nextDoc,
-      changeSummary: "Demo publish confirmed",
+      changeSummary: `Published snapshot (${accessLevel})`,
       deviceId,
     });
     const { latencyMs } = await saveDocumentCommitTransaction(db, {
