@@ -132,6 +132,10 @@ export class SyncWaveDB extends Dexie {
       actionLedger: "id, workspaceId, status, updatedAt",
       continuityEvents: "id, workspaceId, eventType, createdAt",
     });
+    // Release open IDB handle gracefully if another tab upgrades the schema
+    this.on("versionchange", () => {
+      this.close();
+    });
   }
 }
 

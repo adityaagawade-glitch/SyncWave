@@ -660,19 +660,39 @@ export const useSyncWaveStore = create<SyncWaveState>((set, get) => ({
     const id = crypto.randomUUID();
     const { deviceId, deviceName, user, simulatedOffline, browserOnline } = get();
     const doc = createWorkspaceByType(workspaceType, id, cleanTitle);
-    await saveDocumentCommitTransaction(db, {
-      workspaceId: id,
-      document: doc,
-      localRevision: 1,
-      serverRevision: isSupabaseConfigured ? 0 : 1,
-      checkpointReason: `Created ${cleanTitle}`,
-      deviceId,
-      cloudAcknowledged: !isSupabaseConfigured,
-    });
+
+    // Local-first write with bounded timeout so a locked background tab never stalls UI
+    await Promise.race([
+      saveDocumentCommitTransaction(db, {
+        workspaceId: id,
+        document: doc,
+        localRevision: 1,
+        serverRevision: isSupabaseConfigured ? 0 : 1,
+        checkpointReason: `Created ${cleanTitle}`,
+        deviceId,
+        cloudAcknowledged: !isSupabaseConfigured,
+      }),
+      new Promise<void>((_resolve, reject) =>
+        window.setTimeout(
+          () =>
+            reject(
+              new Error(
+                "Local storage is busy in another SyncWave tab. Close duplicate tabs or refresh and try again."
+              )
+            ),
+          3500
+        )
+      ),
+    ]);
+
+    // Sync new workspace to Supabase asynchronously without blocking navigation
     if (isSupabaseConfigured && user && !simulatedOffline && browserOnline) {
-      await ensureCloudSeededWorkspace(id, doc, deviceId, deviceName);
+      void ensureCloudSeededWorkspace(id, doc, deviceId, deviceName).then(() =>
+        get().loadWorkspacesList()
+      );
+    } else {
+      void get().loadWorkspacesList();
     }
-    await get().loadWorkspacesList();
     return id;
   },
 

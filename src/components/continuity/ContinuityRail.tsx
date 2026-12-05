@@ -209,7 +209,7 @@ export function ContinuityRail() {
           setTelemetryOpen((v) => !v);
         }}
       >
-        {`Pending (${outbox.length})`}
+        {outbox.length > 0 ? `Pending (${outbox.length})` : "Pending (context)"}
       </DynamicButton>
     );
   })();

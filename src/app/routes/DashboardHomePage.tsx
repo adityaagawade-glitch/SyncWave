@@ -21,6 +21,7 @@ export function DashboardHomePage() {
     document,
     context,
     outbox,
+    contextSync,
     conflicts,
     syncState,
     simulatedOffline,
@@ -43,6 +44,7 @@ export function DashboardHomePage() {
   const [selectedType, setSelectedType] = useState<WorkspaceCategory>("analytics");
   const [newTitle, setNewTitle] = useState("");
   const [busyCreate, setBusyCreate] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   useEffect(() => {
     void loadWorkspace(DEMO_WORKSPACE_ID).then(() => loadWorkspacesList());
@@ -69,10 +71,13 @@ export function DashboardHomePage() {
         badge: "text-[#EAB45B]",
       };
     }
-    if (outbox.length > 0 || syncState === "syncing") {
+    if (outbox.length > 0 || syncState === "syncing" || contextSync?.contextDirty) {
       return {
         label: syncState === "syncing" ? "Connecting" : "Pending changes",
-        detail: `${outbox.length} local change(s) queued for synchronization.`,
+        detail:
+          outbox.length > 0
+            ? `${outbox.length} local change(s) queued for synchronization.`
+            : "Local working context queued for cloud sync.",
         dot: "bg-[#EAB45B]",
         badge: "text-[#EAB45B]",
       };
@@ -96,12 +101,15 @@ export function DashboardHomePage() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
+    setCreateError(null);
     setBusyCreate(true);
     try {
       const createdId = await createWorkspace(newTitle, selectedType);
       setNewTitle("");
       setCreating(false);
       navigate(`/app/w/${createdId}`);
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : "Could not create workspace.");
     } finally {
       setBusyCreate(false);
     }
@@ -275,11 +283,15 @@ export function DashboardHomePage() {
                 type="button"
                 size="sm"
                 variant="ghost"
-                onClick={() => setCreating(false)}
+                onClick={() => {
+                  setCreateError(null);
+                  setCreating(false);
+                }}
               >
                 Cancel
               </TactileButton>
             </div>
+            {createError && <p className="text-xs text-[#F07178]">{createError}</p>}
           </form>
         )}
 
