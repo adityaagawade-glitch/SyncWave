@@ -3,6 +3,7 @@
 **Your work shouldn't restart when your device does.**
 
 > **Hackathon Track:** SNH — Build. Break. Innovate. · Web Development (`01SNH-WD-01 — StateSync Web`)  
+> **Live Deployment:** https://syncwave-ten-chi.vercel.app  
 > **Repository:** [`adityaagawade-glitch/SyncWave`](https://github.com/adityaagawade-glitch/SyncWave)
 
 SyncWave is a **local-first cross-device workflow continuity engine** and multi-category studio (`src/engine/`) built with React, TypeScript, Dexie (IndexedDB), Zustand, and Supabase (Auth, PostgreSQL RLS, Atomic RPCs, and Realtime). Instead of only saving final document text, SyncWave captures and reconstructs your entire working session—workflow stage, selected widgets, filters, viewport zoom, formula scratchpad, uncommitted drafts, and multi-step progress—across offline interruptions and device handoffs.
