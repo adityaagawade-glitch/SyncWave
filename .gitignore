@@ -11,3 +11,6 @@ coverage
 .impeccable
 .DS_Store
 *.tsbuildinfo
+.vercel
+SyncWave_Project_Showcase.pdf
+SyncWave_SNH_Submission_Deck.pptx
