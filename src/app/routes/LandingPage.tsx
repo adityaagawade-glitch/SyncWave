@@ -184,7 +184,7 @@ export function LandingPage() {
       description="Preserve your working context, recover unfinished workflows and continue across devices with SyncWave, the cross-device workflow continuity engine."
     >
       {/* HERO with Product Continuity Image + Grid Background */}
-      <section className="relative overflow-hidden px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:pb-24 lg:pt-20">
+      <section className="relative overflow-hidden px-4 pb-12 pt-6 sm:px-6 sm:pt-8 lg:pb-16 lg:pt-8">
         <HeroBackdrop />
         {/* Workspace Canvas Grid + Sync Arc Overlay */}
         <div

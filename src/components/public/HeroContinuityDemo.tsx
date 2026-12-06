@@ -17,11 +17,11 @@ export function HeroContinuityDemo() {
 
   return (
     <div
-      className="silver-glass-elevated rounded-2xl p-5 space-y-3.5 min-w-0"
+      className="silver-glass-elevated rounded-2xl p-4 space-y-2.5 min-w-0"
       aria-label="SyncWave cross-device workflow card"
     >
       {/* Card Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(191,198,209,0.14)] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(191,198,209,0.14)] pb-2.5">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-wider text-[#777F8B]">
             How SyncWave Works
@@ -48,7 +48,7 @@ export function HeroContinuityDemo() {
       </div>
 
       {/* 1. Laptop A loses connection */}
-      <div className="rounded-xl bg-[#090A0C] p-3.5 space-y-2.5">
+      <div className="rounded-xl bg-[#090A0C] p-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Laptop className="h-4 w-4 text-[#EAB45B]" aria-hidden="true" />
@@ -98,7 +98,7 @@ export function HeroContinuityDemo() {
       </div>
 
       {/* 2. Tablet B opens & SyncWave reconstructs exact working context */}
-      <div className="rounded-xl bg-[#090A0C] p-3.5 space-y-2">
+      <div className="rounded-xl bg-[#090A0C] p-3 space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Tablet className="h-4 w-4 text-[#C65A35]" aria-hidden="true" />
@@ -128,7 +128,7 @@ export function HeroContinuityDemo() {
       </div>
 
       {/* 3. Reconstruction Report explains what happened */}
-      <div className="rounded-xl border border-[rgba(191,198,209,0.14)] bg-[#090A0C] p-3.5 space-y-1.5">
+      <div className="rounded-xl border border-[rgba(191,198,209,0.14)] bg-[#090A0C] p-3 space-y-1">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F2F3F5]">
             <FileText className="h-3.5 w-3.5 text-[#B8F34A]" aria-hidden="true" />
