@@ -14,10 +14,9 @@ import {
   Lock,
   RefreshCw,
   ShieldCheck,
-  Tablet,
-  Wifi,
   WifiOff,
 } from "lucide-react";
+import { HeroContinuityDemo } from "@/components/public/HeroContinuityDemo";
 import { HeroBackdrop, PublicLayout } from "@/components/public/PublicLayout";
 import { DEMO_WORKSPACE_ID } from "@/engine/workspace-adapter/seed-data";
 
@@ -175,10 +174,6 @@ const FAQ_PREVIEW = [
 
 export function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [previewDevice, setPreviewDevice] = useState<"laptop" | "tablet">("tablet");
-  const [simStage, setSimStage] = useState<"Data" | "Layout" | "Publish">("Data");
-  const [simFormula, setSimFormula] = useState("=SUM(EMEA_Q4, APAC_Q4) * 1.12");
-  const [simOffline, setSimOffline] = useState(false);
   const [activeDemoStep, setActiveDemoStep] = useState(0);
   const shouldReduceMotion = useReducedMotion();
   const currentDemo = DEMO_STEPS[activeDemoStep] ?? DEMO_STEPS[0];
@@ -244,166 +239,8 @@ export function LandingPage() {
             </p>
           </div>
 
-          {/* Interactive Connected Device Bench (flat glass surface, no nested card-in-card borders) */}
-          <div className="silver-glass-elevated rounded-2xl p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(191,198,209,0.14)] pb-4">
-              <div>
-                <p className="text-xs text-[#777F8B]">Active Workspace Handoff</p>
-                <p className="text-base font-semibold text-[#F2F3F5]">Q4 Revenue Overview</p>
-              </div>
-              <div className="flex items-center gap-1.5 rounded-xl border border-[rgba(191,198,209,0.16)] bg-[#090A0C] p-1">
-                {(
-                  [
-                    { id: "laptop", label: "Laptop Origin", Icon: Laptop },
-                    { id: "tablet", label: "Tablet Restored", Icon: Tablet },
-                  ] as const
-                ).map(({ id, label, Icon }) => {
-                  const active = previewDevice === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setPreviewDevice(id)}
-                      className={`relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                        active ? "text-white" : "text-[#A4ABB5] hover:text-[#F2F3F5]"
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId={shouldReduceMotion ? undefined : "hero-device-pill"}
-                          transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                          className="absolute inset-0 rounded-lg bg-[#C65A35]"
-                        />
-                      )}
-                      <Icon className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="relative z-10">{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Interactive Sync Stages + Network Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5" role="group" aria-label="Simulator workflow stage">
-                {(["Data", "Layout", "Publish"] as const).map((stage) => (
-                  <button
-                    key={stage}
-                    type="button"
-                    onClick={() => setSimStage(stage)}
-                    className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
-                      simStage === stage
-                        ? "border-[#C65A35]/60 bg-[#C65A35]/15 text-[#F2F3F5]"
-                        : "border-[rgba(191,198,209,0.14)] bg-[#090A0C] text-[#A4ABB5] hover:text-[#F2F3F5]"
-                    }`}
-                  >
-                    {stage}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSimOffline((v) => !v)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
-                  simOffline
-                    ? "border-[#EAB45B]/50 bg-[#EAB45B]/15 text-[#EAB45B]"
-                    : "border-[#B8F34A]/40 bg-[#B8F34A]/12 text-[#B8F34A]"
-                }`}
-              >
-                {simOffline ? (
-                  <>
-                    <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-                    Offline (Click to Reconnect)
-                  </>
-                ) : (
-                  <>
-                    <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
-                    Online (Simulate Drop)
-                  </>
-                )}
-              </button>
-            </div>
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`${previewDevice}-${simOffline}`}
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-                className="space-y-4"
-              >
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="rounded-xl bg-[#090A0C] p-3.5">
-                    <p className="text-xs text-[#777F8B]">Workflow Stage</p>
-                    <p className="mt-1 text-sm font-semibold text-[#F2F3F5]">
-                      {simStage} {previewDevice === "laptop" ? "Editing" : "Restored"}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-[#090A0C] p-3.5">
-                    <p className="text-xs text-[#777F8B]">Selected Component</p>
-                    <p className="mt-1 text-sm font-semibold text-[#F2F3F5]">Revenue by Region</p>
-                  </div>
-                  <div className="rounded-xl bg-[#090A0C] p-3.5">
-                    <p className="text-xs text-[#777F8B]">Sync Queue</p>
-                    <p
-                      className={`mt-1 text-sm font-semibold ${
-                        simOffline ? "text-[#EAB45B]" : "text-[#B8F34A]"
-                      }`}
-                    >
-                      {simOffline ? "1 Queued Locally" : "Cloud Synced"}
-                    </p>
-                  </div>
-                </div>
-
-                <label className="block rounded-xl bg-[#090A0C] p-4">
-                  <div className="flex items-center justify-between text-xs text-[#A4ABB5]">
-                    <span>Editable Formula Draft (Preserved Across Devices)</span>
-                    <span className="font-mono text-[#777F8B]">zoom: 100%</span>
-                  </div>
-                  <input
-                    type="text"
-                    aria-label="Live formula draft"
-                    value={simFormula}
-                    onChange={(e) => setSimFormula(e.target.value)}
-                    className="mt-2 w-full rounded-lg border border-[rgba(191,198,209,0.16)] bg-[rgba(191,198,209,0.04)] px-3 py-1.5 font-mono text-sm text-[#F2F3F5] focus:border-[#C65A35] focus:outline-none"
-                  />
-                </label>
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Composite-only sync travel indicator */}
-            <div className="relative h-1 w-full overflow-hidden rounded-full bg-[rgba(191,198,209,0.12)]">
-              {!simOffline && (
-                <div
-                  aria-hidden="true"
-                  className="animate-sync-travel h-full w-1/3 rounded-full bg-gradient-to-r from-[#C65A35] via-[#B8F34A] to-transparent"
-                />
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <span
-                className={`inline-flex items-center gap-2 text-xs font-medium ${
-                  simOffline ? "text-[#EAB45B]" : "text-[#B8F34A]"
-                }`}
-              >
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                {simOffline
-                  ? "Draft preserved in IndexedDB outbox"
-                  : previewDevice === "laptop"
-                  ? "Draft & active selection captured"
-                  : "Workspace context restored"}
-              </span>
-              <Link
-                to={`/app/w/${DEMO_WORKSPACE_ID}`}
-                className="text-xs font-semibold text-[#C65A35] transition-colors hover:text-[#D46B47]"
-              >
-                Open this workspace in Studio →
-              </Link>
-            </div>
-          </div>
+          {/* Interactive Miniature Product Story: Laptop A -> Tablet B -> Reconstruction Report */}
+          <HeroContinuityDemo />
         </div>
       </section>
 
